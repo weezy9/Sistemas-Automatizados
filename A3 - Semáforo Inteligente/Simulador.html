@@ -1,0 +1,2610 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semáforo Inteligente 3D | USJT · Sistemas Automatizados (A3)</title>
+<style>
+  :root {
+    --bg: #08101c;
+    --panel: #0f1b2d;
+    --panel2: #15243a;
+    --line: #233650;
+    --txt: #edf4fb;
+    --muted: #9db4cc;
+    --cyan: #38bdf8;
+    --teal: #2dd4bf;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+    --radius: 12px;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #2b4257 #0a1422;
+  }
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  *::-webkit-scrollbar-track {
+    background: #0a1422;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #2b4257;
+    border-radius: 6px;
+    border: 1px solid #122236;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #3d5d7a;
+  }
+  *::-webkit-scrollbar-corner {
+    background: #0a1422;
+  }
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--txt);
+    font: 14px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button, select {
+    cursor: pointer;
+    background: var(--panel2);
+    border: 1px solid #304766;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: background .15s, border-color .15s, transform .08s;
+  }
+  button:hover, select:hover { background: #1d324f; border-color: #46658c; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  button.primary { background: #14b8a6; color: #04201d; border-color: #2dd4bf; }
+  button.primary:hover { background: #2dd4bf; }
+  button.danger { background: rgba(248,113,113,.14); border-color: #b94a4a; color: #fecaca; }
+  button.danger:hover { background: rgba(248,113,113,.25); }
+  button.active { background: rgba(56,189,248,.18); border-color: var(--cyan); color: #bae6fd; }
+
+  /* ==================== BARRA SUPERIOR ==================== */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(8, 16, 28, 0.94);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal);
+  }
+  .brand strong {
+    font-size: 13px;
+    letter-spacing: .06em;
+    color: var(--teal);
+  }
+  .brand span {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: inline-block;
+  }
+  .top-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .top-links {
+    display: flex;
+    gap: 10px;
+    margin-right: 6px;
+    font-size: 12px;
+  }
+  .top-links a {
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .top-links a:hover { color: var(--cyan); }
+
+  /* ==================== COCKPIT LADO A LADO ==================== */
+  #cockpit {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: calc(100vh - 52px);
+    min-height: 640px;
+    display: grid;
+    grid-template-columns: minmax(0, 70fr) minmax(0, 30fr);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* Coluna Esquerda: 3D + Controles */
+  .col-left {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #0a1424;
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 60%;
+    min-height: 360px;
+    min-width: 0;
+    max-width: 100%;
+    background: radial-gradient(circle at 50% 45%, #16293d 0%, #0b1522 100%);
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+  }
+  canvas#scene3d {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+  }
+
+  /* HUD sobre o Canvas */
+  .hud-tl, .hud-tr, .hud-bl {
+    position: absolute;
+    pointer-events: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .hud-tl { top: 10px; left: 10px; max-width: calc(100% - 250px); }
+  .hud-tr { top: 10px; right: 10px; pointer-events: auto; justify-content: flex-end; }
+  .hud-bl { bottom: 10px; left: 10px; max-width: calc(100% - 20px); }
+
+  .pill {
+    background: rgba(9, 17, 30, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #e0f2fe;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+  }
+  .pill.night {
+    border-color: #c084fc;
+    background: rgba(39, 20, 66, 0.9);
+    color: #f3e8ff;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.3);
+  }
+  .pill.run { border-color: var(--green); color: #bbf7d0; }
+  .pill.stop { border-color: var(--red); color: #fecaca; }
+  .pill.warn {
+    border-color: var(--yellow);
+    background: rgba(66, 45, 12, 0.92);
+    color: #fef08a;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+  }
+  .pill.buzzer-on {
+    border-color: var(--green);
+    background: rgba(16, 60, 44, 0.92);
+    color: #a7f3d0;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+  }
+
+  .hud-btn {
+    background: rgba(15, 27, 45, 0.9);
+    border: 1px solid #355072;
+    color: var(--txt);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+  }
+  .hud-btn:hover { background: #1e3554; border-color: var(--cyan); }
+  .hud-btn.active { background: rgba(20, 184, 166, 0.25); border-color: var(--teal); color: #99f6e4; }
+  .hud-btn.night-active { background: rgba(168, 85, 247, 0.24); border-color: var(--purple); color: #f3e8ff; }
+
+  .mini-legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(9, 17, 30, 0.82);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    color: var(--muted);
+    backdrop-filter: blur(6px);
+  }
+  .mini-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Painel de Controle Compacto abaixo do Canvas */
+  .ctrl-dock {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 0.95fr);
+    gap: 10px;
+    background: var(--panel);
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 11px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  .phase-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .phase-name { font-size: 16px; font-weight: 750; color: var(--txt); }
+  .phase-time {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--teal);
+  }
+  .phase-time.reduced {
+    color: var(--yellow);
+  }
+  .bar {
+    height: 6px;
+    background: #0b1626;
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .bar > div {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--teal), var(--cyan));
+    transition: width .08s linear;
+  }
+  .small {
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  .sig-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .sig-box {
+    background: #0a1524;
+    border: 1px solid #20334b;
+    border-radius: 8px;
+    padding: 5px 6px;
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .sig-box strong {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--txt);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  .sw-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .sw-grid label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #0d1a2c;
+    border: 1px solid #243954;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+  }
+  .sw-grid label:hover { border-color: #3d5f88; }
+  .sw-grid input[type=checkbox] { accent-color: var(--teal); width: 15px; height: 15px; margin: 0; flex-shrink: 0; }
+  .pulse-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .pulse-row button { flex: 1 1 auto; min-width: 0; padding: 6px 8px; font-size: 11.5px; }
+  .pulse-row button.ped-active {
+    background: rgba(251, 191, 36, 0.22);
+    border-color: var(--yellow);
+    color: #fef08a;
+  }
+
+  .safety-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .safe-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(52, 211, 153, 0.13);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #a7f3d0;
+  }
+  .safe-badge.err {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: var(--red);
+    color: #fecaca;
+  }
+  .log-box {
+    height: 82px;
+    overflow-y: auto;
+    background: #091320;
+    border: 1px solid #1e3148;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: 11px/1.5 ui-monospace, Consolas, monospace;
+    color: #b8cde0;
+  }
+  .log-box div { border-bottom: 1px solid rgba(35, 54, 80, 0.55); padding: 1px 0; }
+
+  /* Coluna Direita: Ladder em Tempo Real */
+  .col-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+    background: #09121f;
+    overflow: hidden;
+  }
+  .ladder-head {
+    flex: 0 0 auto;
+    padding: 10px 12px 8px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ladder-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 750;
+    color: var(--txt);
+  }
+  .ladder-head small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .seg-tabs {
+    display: inline-flex;
+    border: 1px solid #304766;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .seg-tabs button {
+    border: 0;
+    border-right: 1px solid #304766;
+    border-radius: 0;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    background: #0d1a2c;
+  }
+  .seg-tabs button:last-child { border-right: 0; }
+  .seg-tabs button.active { background: #163759; color: #bae6fd; }
+
+  .ladder-tools {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    background: #0d1726;
+    border-bottom: 1px solid var(--line);
+  }
+  .ladder-tools select { max-width: 195px; padding: 5px 8px; font-size: 11.5px; }
+  .ladder-tools input {
+    flex: 1;
+    min-width: 110px;
+    background: #08101c;
+    border: 1px solid #2b415e;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .ladder-tools button { padding: 5px 8px; font-size: 11.5px; }
+
+  .ladder-legend {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 10.5px;
+    color: var(--muted);
+    border-bottom: 1px solid #1b2c42;
+    background: #0b1523;
+  }
+  .ladder-legend i {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 4px;
+    border-radius: 2px;
+  }
+
+  .rungs-list {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px 10px 28px;
+  }
+  .rung-card {
+    background: #0e1a2b;
+    border: 1px solid #20344e;
+    border-radius: 9px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+    min-width: 0;
+    max-width: 100%;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .rung-card.energized {
+    border-color: rgba(52, 211, 153, 0.55);
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.16);
+  }
+  .rung-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .rung-head b { color: #bae6fd; font-family: ui-monospace, Consolas, monospace; }
+  .rung-svg-wrap { overflow-x: auto; overflow-y: hidden; }
+  .rung-svg-wrap svg { display: block; height: 92px; }
+  .wire { stroke: #4b617a; stroke-width: 2.2; fill: none; }
+  .wire.on { stroke: #34d399; stroke-width: 3.2; }
+  .sym { fill: #122238; stroke: #849eb8; stroke-width: 1.8; }
+  .sym.on { stroke: #34d399; }
+  .rtxt { fill: #d9e8f5; font: 11px ui-monospace, Consolas, monospace; }
+  .rtxt.on { fill: #6ee7b7; font-weight: 700; }
+  .clickable-el { cursor: pointer; }
+  .clickable-el:hover rect.hit { fill: rgba(56, 189, 248, 0.16); }
+
+  /* ==================== SEÇÕES INFERIORES ==================== */
+  main.below {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+  }
+  section.doc-sec {
+    margin: 34px 0;
+    scroll-margin-top: 66px;
+  }
+  .eyebrow {
+    color: var(--teal);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  h2.sec-title { margin: 0 0 10px; font-size: 24px; letter-spacing: -.02em; }
+  h3 { margin: 0 0 8px; font-size: 16px; }
+  p { margin: 0 0 10px; color: var(--muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .step-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px;
+  }
+  .step-card .n { font-size: 11px; font-weight: 800; color: var(--teal); margin-bottom: 4px; }
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .flow span {
+    background: #172b45;
+    border: 1px solid #2b4668;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #e2effa;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  th { background: #132338; color: var(--cyan); font-weight: 700; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pass { color: var(--green); font-weight: 700; }
+  .fail { color: var(--red); font-weight: 700; }
+  .notice {
+    border-left: 3px solid var(--cyan);
+    background: #102033;
+    border-radius: 0 10px 10px 0;
+    padding: 12px 15px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 60;
+    background: #10243a;
+    border: 1px solid var(--cyan);
+    color: #e0f2fe;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 1120px) {
+    #cockpit {
+      height: auto;
+      grid-template-columns: 1fr;
+    }
+    .hud-tl { max-width: calc(100% - 20px); }
+    .hud-tr { top: auto; bottom: 48px; right: 10px; }
+    .col-left { border-right: 0; border-bottom: 1px solid var(--line); }
+    .stage-wrap { height: 480px; }
+    .col-right { height: 560px; }
+    .ctrl-dock { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .steps-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    .ctrl-dock, .steps-grid { grid-template-columns: 1fr; }
+    .brand span, .top-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <strong>USJT · SISTEMAS AUTOMATIZADOS</strong>
+    <span>Projeto A3 · Semáforo Inteligente 3D</span>
+  </div>
+  <div class="top-links">
+    <a href="#cockpit">Cockpit</a>
+    <a href="#tempos">Tempos</a>
+    <a href="#etapas">Metodologia</a>
+    <a href="#testes">Validação</a>
+  </div>
+  <div class="top-group">
+    <button class="primary" id="start">▶ Start</button>
+    <button class="danger" id="stop">■ Stop</button>
+    <button id="pause">⏸ Pausar</button>
+    <button id="reset">⟲ Reiniciar</button>
+    <select id="speed" aria-label="Velocidade da simulação">
+      <option value="1">1× real</option>
+      <option value="2">2×</option>
+      <option value="5">5×</option>
+      <option value="10">10×</option>
+    </select>
+    <button id="soundToggle" title="Ligar/desligar áudio do buzzer">🔇 Áudio OFF</button>
+    <button id="fullscreen" title="Alternar tela cheia">⛶ Tela cheia</button>
+  </div>
+</header>
+
+<!-- ==================== COCKPIT LADO A LADO ==================== -->
+<section id="cockpit">
+  <!-- COLUNA ESQUERDA: CENA 3D + CONTROLES -->
+  <div class="col-left">
+    <div class="stage-wrap">
+      <canvas id="scene3d" aria-label="Cruzamento 3D isométrico interativo"></canvas>
+
+      <div class="hud-tl">
+        <span class="pill stop" id="runBadge">EM REPOUSO</span>
+        <span class="pill" id="modeBadge">MODO DIURNO</span>
+        <span class="pill" id="buzzerBadge">BUZZER: OFF</span>
+        <span class="pill run" id="interleaveBadge">ALTERNADO: A ⇄ B</span>
+        <span class="pill" id="pedTimerBadge" style="display:none">PEDESTRE: VERDE 15s</span>
+        <span class="pill" id="clockBadge">t = 0.0 s</span>
+      </div>
+
+      <div class="hud-tr">
+        <button class="hud-btn" id="nightToggle" title="Alternar iluminação noturna da cidade (LDR_Escuro)">🌙 Modo Noite</button>
+        <button class="hud-btn" id="camToggle">Vista 2D Superior</button>
+      </div>
+
+      <div class="hud-bl">
+        <div class="mini-legend">
+          <span><i class="sw" style="background:#38bdf8"></i>Laço indutivo ativo</span>
+          <span><i class="sw" style="background:#f87171"></i>Pisca rápido (7 s)</span>
+          <span><i class="sw" style="background:#34d399"></i>Buzzer / Verde (13 s)</span>
+          <span><i class="sw" style="background:#fbbf24"></i>Botão Ped: corta verde p/ 15 s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl-dock">
+      <!-- Bloco 1: Fase e Sinais -->
+      <div class="card">
+        <div class="card-title">
+          <span>Controlador CLP</span>
+          <span id="cycleInfo">Ciclos: 0</span>
+        </div>
+        <div class="phase-row">
+          <div class="phase-name" id="phaseName">Aguardando Start</div>
+          <div class="phase-time" id="remaining">—</div>
+        </div>
+        <div class="bar"><div id="progress"></div></div>
+        <div class="small" id="phaseExplain">Em repouso. Pressione Start para alternar Via A e Via B.</div>
+        <div class="sig-grid" id="signals"></div>
+      </div>
+
+      <!-- Bloco 2: Entradas de Campo -->
+      <div class="card">
+        <div class="card-title">
+          <span>Entradas e Sensores</span>
+          <span id="pedStatus">Pedido: OFF (20 s)</span>
+        </div>
+        <div class="sw-grid">
+          <label><input id="sensorA" type="checkbox"> Sensor Via A (N/S)</label>
+          <label><input id="sensorB" type="checkbox"> Sensor Via B (L/O)</label>
+          <label><input id="ldr" type="checkbox"> LDR Escuro (Noite)</label>
+          <label><input id="soundCheck" type="checkbox"> Áudio do Buzzer</label>
+        </div>
+        <div class="pulse-row">
+          <button id="ped">🚶 Solicitar travessia (15 s)</button>
+          <button id="ir">📡 Sensor IR · pulso</button>
+        </div>
+        <div class="small" id="buzzerStatus">Buzzer: OFF · Verde via: 20 s · Extensão: nenhuma</div>
+      </div>
+
+      <!-- Bloco 3: Segurança + Log -->
+      <div class="card">
+        <div class="card-title">
+          <span>Segurança &amp; Log</span>
+          <span id="conflictCount">0 conflitos</span>
+        </div>
+        <div class="safety-pills" id="safetyPills">
+          <span class="safe-badge" id="invAB">A∩B ✓</span>
+          <span class="safe-badge" id="invPed">Ped∩Veíc ✓</span>
+          <span class="safe-badge" id="invSingle">1 Fase ✓</span>
+        </div>
+        <div class="log-box" id="log" role="log" aria-live="off"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUNA DIREITA: LADDER EM TEMPO REAL -->
+  <aside class="col-right">
+    <div class="ladder-head">
+      <div>
+        <h2>Ladder em tempo real (95 redes)</h2>
+        <small id="rungCount">Carregando redes...</small>
+      </div>
+      <div class="seg-tabs" id="ladderModeTabs">
+        <button data-mode="focus" class="active">Foco</button>
+        <button data-mode="all">Todas (95)</button>
+        <button data-mode="energized">Energizadas</button>
+      </div>
+    </div>
+
+    <div class="ladder-tools">
+      <select id="rungFilter" aria-label="Filtrar bloco Ladder">
+        <option value="all">Todos os blocos</option>
+        <option value="timers">01–16 · Temporizadores</option>
+        <option value="inputs">17–25 · Comandos/Partida</option>
+        <option value="extend">26–35 · Extensões</option>
+        <option value="transition">36–57 · Transições</option>
+        <option value="memory">58–67 · Memórias/Pisca</option>
+        <option value="stop">68–85 · Stop</option>
+        <option value="outputs">86–95 · Saídas/Segurança</option>
+      </select>
+      <input id="search" placeholder="Buscar variável (ex.: Verde_A)">
+      <button id="copyCode" title="Copiar lista textual das 95 redes">Copiar</button>
+      <button id="sourceDownload" title="Baixar arquivo .plcfiddle">.plcfiddle</button>
+    </div>
+
+    <div class="ladder-legend">
+      <span><i style="background:#34d399"></i>Fluxo energizado</span>
+      <span><i style="background:#4b617a"></i>Sem energia</span>
+      <span>Clique em contatos de entrada (Sensor_Via_A/B, Botao_Pedestre, IR, LDR) para acionar</span>
+    </div>
+
+    <div class="rungs-list" id="rungs"></div>
+  </aside>
+</section>
+
+<!-- ==================== SEÇÕES INFERIORES ==================== -->
+<main class="below">
+  <section id="tempos" class="doc-sec">
+    <div class="eyebrow">01 / Sequência e Temporização</div>
+    <h2 class="sec-title">Alternância direta entre vias e prioridade ao botão de pedestre</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>Ciclo base alternado · 46 s (ou 41 s com botão de pedestre)</h3>
+        <div class="flow">
+          <span>A verde 20 s (15 s c/ botão)</span>→<span>A amarelo 3 s</span>→<span>B verde 20 s (15 s c/ botão)</span>→<span>B amarelo 3 s</span>↻
+        </div>
+        <h3 style="margin-top:18px">Prioridade real ao botão de pedestre</h3>
+        <p style="font-size:13px">Em operação normal, cada via veicular permanece aberta por <b>20 s</b> (podendo estender até 30 s com sensores). Ao acionar <b>Solicitar travessia</b> (ou <b>Sensor IR</b>), o CLP encurta o verde da via ativa de <b>20 s para 15 s</b> (e bloqueia extensões), antecipando o amarelo e liberando mais rápido a travessia perpendicular.</p>
+        <p style="font-size:13px;margin-top:10px">Durante o verde de cada via, as faixas perpendiculares liberam <b>13 s de verde</b> seguidos de <b>7 s de vermelho piscante</b> (com pedestres acelerando o passo) e fecham nos <b>3 s de amarelo</b>.</p>
+      </div>
+      <div class="card">
+        <h3>Temporizadores TON ao vivo</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Instância TON</th><th>PRE (s)</th><th>ACC (s)</th><th>Q</th></tr></thead>
+            <tbody id="timertable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="etapas" class="doc-sec">
+    <div class="eyebrow">02 / Metodologia</div>
+    <h2 class="sec-title">Arquitetura do sistema automatizado</h2>
+    <div class="steps-grid">
+      <article class="step-card">
+        <div class="n">ETAPA 01 · ARQUITETURA</div>
+        <h3>Cruzamento em pares</h3>
+        <p>Dois grupos veiculares independentes: Via A (Norte/Sul) e Via B (Leste/Oeste), com quatro acessos físicos e quatro faixas de pedestres distribuídas pelos eixos.</p>
+      </article>
+      <article class="step-card">
+        <div class="n">ETAPA 02 · ENTRADAS</div>
+        <h3>Sensores e bordas</h3>
+        <p>Start/Stop, laços indutivos A e B, botão de travessia, sensor IR e LDR. Bordas de subida são memorizadas (<code>Pulso_*</code> / <code>Mem_*</code>) para evitar disparos duplicados.</p>
+      </article>
+      <article class="step-card">
+        <div class="n">ETAPA 03 · TEMPORIZAÇÃO</div>
+        <h3>Extensão e antecipação</h3>
+        <p>Sem pedido de pedestre, o verde dura 20 s e pode estender até 25 s ou 30 s com presença de veículos. Com pedido de pedestre, o verde é reduzido para 15 s.</p>
+      </article>
+      <article class="step-card">
+        <div class="n">ETAPA 04 · TRANSIÇÕES</div>
+        <h3>Alternância direta</h3>
+        <p>Bobinas SET/RESET alternam diretamente entre Via A e Via B após os 3 s de amarelo, eliminando o estado em que ambas as vias ficam simultaneamente vermelhas durante o ciclo.</p>
+      </article>
+      <article class="step-card">
+        <div class="n">ETAPA 05 · PEDESTRES</div>
+        <h3>Verde + Pisca acelerado</h3>
+        <p>Enquanto Via A está verde, faixas L/O abrem (13 s verde + 7 s vermelho piscante); enquanto Via B está verde, faixas N/S abrem. Parte dos pedestres atravessa no verde e outros atravessam mais rápido durante o vermelho piscante.</p>
+      </article>
+      <article class="step-card">
+        <div class="n">ETAPA 06 · SEGURANÇA</div>
+        <h3>Intertravamentos</h3>
+        <p>As redes Ladder bloqueiam verdes conflitantes entre Via A e Via B. Nenhuma faixa de pedestre abre sobre o eixo veicular verde ou amarelo. Stop zera todas as fases e o LDR aciona o Modo_Noturno.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="testes" class="doc-sec">
+    <div class="eyebrow">03 / Validação Automatizada</div>
+    <h2 class="sec-title">Bateria de testes demonstráveis (12 verificações)</h2>
+    <p>Os 12 testes rodam direto no motor Ladder desta página e validam a alternância sem vermelho simultâneo, extensões, redução de verde de 20 s para 15 s ao apertar o botão de pedestre, 13 s verde + 7 s pisca por eixo e intertravamentos. Clique em <b>Demonstrar</b> para montar o cenário no cockpit 3D.</p>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cenário</th><th>Esperado</th><th>Medido</th><th>Resultado</th><th>Ação</th></tr></thead>
+          <tbody id="tests"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button id="runTests">Executar testes novamente</button>
+        <span class="small" id="testNote"></span>
+      </div>
+    </div>
+
+    <div class="notice" style="margin-top:16px">
+      <strong>Observação de funcionamento:</strong> O motor em JavaScript executa as 95 redes Ladder (XIC, XIO, OTE, OTL, OTU e 16 temporizadores TON em passos de 20 ms) com alternância direta entre Via A e Via B (ciclo base de 46 s; até 66 s com extensões; ou 41 s quando o botão de pedestre reduz o verde da via ativa para 15 s).
+    </div>
+  </section>
+
+  <footer>
+    <span>Universidade São Judas Tadeu · Engenharia de Software · UC Sistemas Automatizados (A3) · 02/12/2026</span>
+    <span>Simulador 3D Offline · 95 Redes Ladder · 16 Timers TON · 20 Pedestres · 12/12 Testes</span>
+  </footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- JSON DAS 95 REDES LADDER (ALTERNÂNCIA DIRETA A ⇄ B SEM VERMELHO SIMULTÂNEO) -->
+<script id="sourceData" type="application/json">{"variables":{"0":{"name":"Start Button","type":"bool","value":false},"1":{"name":"Stop Button","type":"bool","value":false},"3":{"name":"Botao_Pedestre","type":"bool","value":false},"4":{"name":"Sensor_Via_A","type":"bool","value":false},"5":{"name":"Sensor_Via_B","type":"bool","value":false},"6":{"name":"Verde_A","type":"bool","value":false},"7":{"name":"Amarelo_A","type":"bool","value":false},"8":{"name":"Vermelho_A","type":"bool","value":false},"9":{"name":"Verde_B","type":"bool","value":false},"10":{"name":"Amarelo_B","type":"bool","value":false},"11":{"name":"Vermelho_B","type":"bool","value":false},"12":{"name":"Verde_Pedestre","type":"bool","value":false},"13":{"name":"Vermelho_Pedestre","type":"bool","value":false},"14":{"name":"Timer_Verde_A","type":"timer","isParent":true,"children":[15,16,17,18,19],"value":0},"15":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":14},"16":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":14},"17":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":14},"18":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":14},"19":{"name":"PRE","type":"number","value":20,"isChild":true,"parent":14},"26":{"name":"Timer_Amarelo_A","type":"timer","isParent":true,"children":[27,28,29,30,31],"value":0},"27":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":26},"28":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":26},"29":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":26},"30":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":26},"31":{"name":"PRE","type":"number","value":3,"isChild":true,"parent":26},"32":{"name":"Timer_Vermelho_Geral","type":"timer","isParent":true,"children":[33,34,35,36,37],"value":0},"33":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":32},"34":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":32},"35":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":32},"36":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":32},"37":{"name":"PRE","type":"number","value":2,"isChild":true,"parent":32},"38":{"name":"Fase_verde_B","type":"bool","value":false},"39":{"name":"Fase_Verde_A","type":"bool","value":false},"40":{"name":"Fase_Amarelo_A","type":"bool","value":false},"41":{"name":"Fase_Vermelho_Geral_AB","type":"bool","value":false},"42":{"name":"Fase_Amarelo_B","type":"bool","value":false},"43":{"name":"Fase_Vermelho_Geral_BA","type":"bool","value":false},"44":{"name":"Timer_Verde_B","type":"timer","isParent":true,"children":[45,46,47,48,49],"value":0},"45":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":44},"46":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":44},"47":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":44},"48":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":44},"49":{"name":"PRE","type":"number","value":20,"isChild":true,"parent":44},"50":{"name":"Timer_Amarelo_B","type":"timer","isParent":true,"children":[51,52,53,54,55],"value":0},"51":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":50},"52":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":50},"53":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":50},"54":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":50},"55":{"name":"PRE","type":"number","value":3,"isChild":true,"parent":50},"56":{"name":"Timer_Vermelho_BA","type":"timer","isParent":true,"children":[57,58,59,60,61],"value":0},"57":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":56},"58":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":56},"59":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":56},"60":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":56},"61":{"name":"PRE","type":"number","value":2,"isChild":true,"parent":56},"62":{"name":"Sensor_IR_Pedestre","type":"bool","value":false},"63":{"name":"LDR_Escuro","type":"bool","value":false},"64":{"name":"Modo_Noturno","type":"bool","value":false},"65":{"name":"Buzzer_Pedestre","type":"bool","value":false},"66":{"name":"Fase_Pre_Pedestre","type":"bool","value":false},"67":{"name":"Fase_Ped_Verde","type":"bool","value":false},"68":{"name":"Fase_Ped_Pisca","type":"bool","value":false},"69":{"name":"Fase_Pos_Pedestre","type":"bool","value":false},"70":{"name":"Pedido_Pedestre","type":"bool","value":false},"71":{"name":"Pulso_Botao_Ped","type":"bool","value":false},"72":{"name":"Mem_Botao_Ped","type":"bool","value":false},"73":{"name":"Pulso_IR_Ped","type":"bool","value":false},"74":{"name":"Mem_IR_Ped","type":"bool","value":false},"75":{"name":"Pulso_Start","type":"bool","value":false},"76":{"name":"Mem_Start","type":"bool","value":false},"77":{"name":"Ext_A_25","type":"bool","value":false},"78":{"name":"Ext_A_30","type":"bool","value":false},"79":{"name":"Fim_Verde_A","type":"bool","value":false},"80":{"name":"Ext_B_25","type":"bool","value":false},"81":{"name":"Ext_B_30","type":"bool","value":false},"82":{"name":"Fim_Verde_B","type":"bool","value":false},"83":{"name":"Pisca_Desligado","type":"bool","value":false},"84":{"name":"Timer_Verde_A_25","type":"timer","isParent":true,"children":[85,86,87,88,89],"value":0},"85":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":84},"86":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":84},"87":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":84},"88":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":84},"89":{"name":"PRE","type":"number","value":25,"isChild":true,"parent":84},"90":{"name":"Timer_Verde_A_30","type":"timer","isParent":true,"children":[91,92,93,94,95],"value":0},"91":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":90},"92":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":90},"93":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":90},"94":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":90},"95":{"name":"PRE","type":"number","value":30,"isChild":true,"parent":90},"96":{"name":"Timer_Verde_B_25","type":"timer","isParent":true,"children":[97,98,99,100,101],"value":0},"97":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":96},"98":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":96},"99":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":96},"100":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":96},"101":{"name":"PRE","type":"number","value":25,"isChild":true,"parent":96},"102":{"name":"Timer_Verde_B_30","type":"timer","isParent":true,"children":[103,104,105,106,107],"value":0},"103":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":102},"104":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":102},"105":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":102},"106":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":102},"107":{"name":"PRE","type":"number","value":30,"isChild":true,"parent":102},"108":{"name":"Timer_Pre_Pedestre","type":"timer","isParent":true,"children":[109,110,111,112,113],"value":0},"109":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":108},"110":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":108},"111":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":108},"112":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":108},"113":{"name":"PRE","type":"number","value":3,"isChild":true,"parent":108},"114":{"name":"Timer_Ped_Verde","type":"timer","isParent":true,"children":[115,116,117,118,119],"value":0},"115":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":114},"116":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":114},"117":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":114},"118":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":114},"119":{"name":"PRE","type":"number","value":13,"isChild":true,"parent":114},"120":{"name":"Timer_Ped_Pisca","type":"timer","isParent":true,"children":[121,122,123,124,125],"value":0},"121":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":120},"122":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":120},"123":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":120},"124":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":120},"125":{"name":"PRE","type":"number","value":7,"isChild":true,"parent":120},"126":{"name":"Timer_Pos_Pedestre","type":"timer","isParent":true,"children":[127,128,129,130,131],"value":0},"127":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":126},"128":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":126},"129":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":126},"130":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":126},"131":{"name":"PRE","type":"number","value":1,"isChild":true,"parent":126},"132":{"name":"Timer_Pisca_Ligado","type":"timer","isParent":true,"children":[133,134,135,136,137],"value":0},"133":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":132},"134":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":132},"135":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":132},"136":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":132},"137":{"name":"PRE","type":"number","value":0.5,"isChild":true,"parent":132},"138":{"name":"Timer_Pisca_Desligado","type":"timer","isParent":true,"children":[139,140,141,142,143],"value":0},"139":{"name":"EN","type":"bool","value":false,"isChild":true,"parent":138},"140":{"name":"TT","type":"bool","value":false,"isChild":true,"parent":138},"141":{"name":"Q","type":"bool","value":false,"isChild":true,"parent":138},"142":{"name":"ACC","type":"number","value":0,"isChild":true,"parent":138},"143":{"name":"PRE","type":"number","value":0.5,"isChild":true,"parent":138}},"rungs":{"1":[1,2],"2":[3,4],"3":[5,6],"4":[7,8],"5":[9,10],"6":[11,12],"7":[13,14],"8":[15,16],"9":[17,18],"10":[19,20],"11":[21,22],"12":[23,24],"13":[25,26],"14":[27,28],"15":[29,30,31],"16":[32,33,34],"17":[35,36,37],"18":[38,39],"19":[40,41,42],"20":[43,44],"21":[45,46,47],"22":[48,49],"23":[50,51,52],"24":[53,54,55],"25":[56,57,58,59,60,61,62,63,64,65,66,67,68],"26":[69,70,71,72,73],"27":[74,75,76,77,78,79],"28":[80,81,82,83],"29":[84,85,86,87,88],"30":[89,90,91],"31":[92,93,94,95,96],"32":[97,98,99,100,101,102],"33":[103,104,105,106],"34":[107,108,109,110,111],"35":[112,113,114],"36":[115,116,117,118],"37":[119,120,121,122],"38":[123,124,125,126,127],"39":[128,129,130,131,132],"40":[133,134,135,136,137],"41":[138,139,140,141,142],"42":[143,144,145,146],"43":[147,148,149,150],"44":[151,152,153,154],"45":[155,156,157,158],"46":[159,160,161,162],"47":[163,164,165,166],"48":[167,168,169,170],"49":[171,172,173,174],"50":[175,176,177,178],"51":[179,180,181,182],"52":[183,184,185,186],"53":[187,188,189,190],"54":[191,192,193,194],"55":[195,196,197,198],"56":[199,200,201,202],"57":[203,204,205,206],"58":[207,208],"59":[209,210],"60":[211,212],"61":[213,214],"62":[215,216],"63":[217,218],"64":[219,220],"65":[221,222,223],"66":[224,225,226],"67":[227,228],"68":[229,230],"69":[231,232],"70":[233,234],"71":[235,236],"72":[237,238],"73":[239,240],"74":[241,242],"75":[243,244],"76":[245,246],"77":[247,248],"78":[249,250],"79":[251,252],"80":[253,254],"81":[255,256],"82":[257,258],"83":[259,260],"84":[261,262],"85":[263,264],"86":[265,266,267,268,269,270,271,272,273,274,275,276],"87":[277,278,279,280,281,282,283,284,285,286,287,288],"88":[289,290,291,292,293,294,295,296,297,298,299,300],"89":[301,302,303,304,305,306,307,308,309,310,311,312],"90":[313,314,315,316,317,318,319,320,321,322,323,324],"91":[325,326,327],"92":[328,329,330],"93":[331,332,333],"94":[334,335],"95":[336,337]},"elements":{"1":{"type":"xic","variableId":"39"},"2":{"type":"ton","variableId":[14]},"3":{"type":"xic","variableId":"39"},"4":{"type":"ton","variableId":[84]},"5":{"type":"xic","variableId":"39"},"6":{"type":"ton","variableId":[90]},"7":{"type":"xic","variableId":"40"},"8":{"type":"ton","variableId":[26]},"9":{"type":"xic","variableId":"41"},"10":{"type":"ton","variableId":[32]},"11":{"type":"xic","variableId":"66"},"12":{"type":"ton","variableId":[108]},"13":{"type":"xic","variableId":"67"},"14":{"type":"ton","variableId":[114]},"15":{"type":"xic","variableId":"68"},"16":{"type":"ton","variableId":[120]},"17":{"type":"xic","variableId":"69"},"18":{"type":"ton","variableId":[126]},"19":{"type":"xic","variableId":"38"},"20":{"type":"ton","variableId":[44]},"21":{"type":"xic","variableId":"38"},"22":{"type":"ton","variableId":[96]},"23":{"type":"xic","variableId":"38"},"24":{"type":"ton","variableId":[102]},"25":{"type":"xic","variableId":"42"},"26":{"type":"ton","variableId":[50]},"27":{"type":"xic","variableId":"43"},"28":{"type":"ton","variableId":[56]},"29":{"type":"xic","variableId":"68"},"30":{"type":"xio","variableId":"83"},"31":{"type":"ton","variableId":[132]},"32":{"type":"xic","variableId":"68"},"33":{"type":"xic","variableId":"83"},"34":{"type":"ton","variableId":[138]},"35":{"type":"xic","variableId":"0"},"36":{"type":"xio","variableId":"76"},"37":{"type":"ote","variableId":"75"},"38":{"type":"xic","variableId":"0"},"39":{"type":"ote","variableId":"76"},"40":{"type":"xic","variableId":"3"},"41":{"type":"xio","variableId":"72"},"42":{"type":"ote","variableId":"71"},"43":{"type":"xic","variableId":"3"},"44":{"type":"ote","variableId":"72"},"45":{"type":"xic","variableId":"62"},"46":{"type":"xio","variableId":"74"},"47":{"type":"ote","variableId":"73"},"48":{"type":"xic","variableId":"62"},"49":{"type":"ote","variableId":"74"},"50":{"type":"xic","variableId":"71"},"51":{"type":"xio","variableId":"1"},"52":{"type":"otl","variableId":"70"},"53":{"type":"xic","variableId":"73"},"54":{"type":"xio","variableId":"1"},"55":{"type":"otl","variableId":"70"},"56":{"type":"xic","variableId":"75"},"57":{"type":"xio","variableId":"1"},"58":{"type":"xio","variableId":"39"},"59":{"type":"xio","variableId":"40"},"60":{"type":"xio","variableId":"41"},"61":{"type":"xio","variableId":"66"},"62":{"type":"xio","variableId":"67"},"63":{"type":"xio","variableId":"68"},"64":{"type":"xio","variableId":"69"},"65":{"type":"xio","variableId":"38"},"66":{"type":"xio","variableId":"42"},"67":{"type":"xio","variableId":"43"},"68":{"type":"otl","variableId":"39"},"69":{"type":"xic","variableId":"39"},"70":{"type":"xic","variableId":"17"},"71":{"type":"xic","variableId":"4"},"72":{"type":"xio","variableId":"1"},"73":{"type":"otl","variableId":"77"},"74":{"type":"xic","variableId":"39"},"75":{"type":"xic","variableId":"77"},"76":{"type":"xic","variableId":"87"},"77":{"type":"xic","variableId":"4"},"78":{"type":"xio","variableId":"1"},"79":{"type":"otl","variableId":"78"},"80":{"type":"xic","variableId":"39"},"81":{"type":"xic","variableId":"17"},"82":{"type":"xio","variableId":"77"},"83":{"type":"otl","variableId":"79"},"84":{"type":"xic","variableId":"39"},"85":{"type":"xic","variableId":"77"},"86":{"type":"xic","variableId":"87"},"87":{"type":"xio","variableId":"78"},"88":{"type":"otl","variableId":"79"},"89":{"type":"xic","variableId":"39"},"90":{"type":"xic","variableId":"93"},"91":{"type":"otl","variableId":"79"},"92":{"type":"xic","variableId":"38"},"93":{"type":"xic","variableId":"47"},"94":{"type":"xic","variableId":"5"},"95":{"type":"xio","variableId":"1"},"96":{"type":"otl","variableId":"80"},"97":{"type":"xic","variableId":"38"},"98":{"type":"xic","variableId":"80"},"99":{"type":"xic","variableId":"99"},"100":{"type":"xic","variableId":"5"},"101":{"type":"xio","variableId":"1"},"102":{"type":"otl","variableId":"81"},"103":{"type":"xic","variableId":"38"},"104":{"type":"xic","variableId":"47"},"105":{"type":"xio","variableId":"80"},"106":{"type":"otl","variableId":"82"},"107":{"type":"xic","variableId":"38"},"108":{"type":"xic","variableId":"80"},"109":{"type":"xic","variableId":"99"},"110":{"type":"xio","variableId":"81"},"111":{"type":"otl","variableId":"82"},"112":{"type":"xic","variableId":"38"},"113":{"type":"xic","variableId":"105"},"114":{"type":"otl","variableId":"82"},"115":{"type":"xic","variableId":"39"},"116":{"type":"xic","variableId":"79"},"117":{"type":"xio","variableId":"1"},"118":{"type":"otl","variableId":"40"},"119":{"type":"xic","variableId":"39"},"120":{"type":"xic","variableId":"79"},"121":{"type":"xio","variableId":"1"},"122":{"type":"otu","variableId":"39"},"123":{"type":"xic","variableId":"40"},"124":{"type":"xic","variableId":"29"},"125":{"type":"xio","variableId":"70"},"126":{"type":"xio","variableId":"1"},"127":{"type":"otl","variableId":"38"},"128":{"type":"xic","variableId":"40"},"129":{"type":"xic","variableId":"29"},"130":{"type":"xio","variableId":"70"},"131":{"type":"xio","variableId":"1"},"132":{"type":"otu","variableId":"40"},"133":{"type":"xic","variableId":"40"},"134":{"type":"xic","variableId":"29"},"135":{"type":"xic","variableId":"70"},"136":{"type":"xio","variableId":"1"},"137":{"type":"otl","variableId":"38"},"138":{"type":"xic","variableId":"40"},"139":{"type":"xic","variableId":"29"},"140":{"type":"xic","variableId":"70"},"141":{"type":"xio","variableId":"1"},"142":{"type":"otu","variableId":"40"},"143":{"type":"xic","variableId":"41"},"144":{"type":"xic","variableId":"35"},"145":{"type":"xio","variableId":"1"},"146":{"type":"otl","variableId":"38"},"147":{"type":"xic","variableId":"41"},"148":{"type":"xic","variableId":"35"},"149":{"type":"xio","variableId":"1"},"150":{"type":"otu","variableId":"41"},"151":{"type":"xic","variableId":"66"},"152":{"type":"xic","variableId":"111"},"153":{"type":"xio","variableId":"1"},"154":{"type":"otl","variableId":"67"},"155":{"type":"xic","variableId":"66"},"156":{"type":"xic","variableId":"111"},"157":{"type":"xio","variableId":"1"},"158":{"type":"otu","variableId":"66"},"159":{"type":"xic","variableId":"67"},"160":{"type":"xic","variableId":"117"},"161":{"type":"xio","variableId":"1"},"162":{"type":"otl","variableId":"68"},"163":{"type":"xic","variableId":"67"},"164":{"type":"xic","variableId":"117"},"165":{"type":"xio","variableId":"1"},"166":{"type":"otu","variableId":"67"},"167":{"type":"xic","variableId":"68"},"168":{"type":"xic","variableId":"123"},"169":{"type":"xio","variableId":"1"},"170":{"type":"otl","variableId":"69"},"171":{"type":"xic","variableId":"68"},"172":{"type":"xic","variableId":"123"},"173":{"type":"xio","variableId":"1"},"174":{"type":"otu","variableId":"68"},"175":{"type":"xic","variableId":"69"},"176":{"type":"xic","variableId":"129"},"177":{"type":"xio","variableId":"1"},"178":{"type":"otl","variableId":"38"},"179":{"type":"xic","variableId":"69"},"180":{"type":"xic","variableId":"129"},"181":{"type":"xio","variableId":"1"},"182":{"type":"otu","variableId":"69"},"183":{"type":"xic","variableId":"38"},"184":{"type":"xic","variableId":"82"},"185":{"type":"xio","variableId":"1"},"186":{"type":"otl","variableId":"42"},"187":{"type":"xic","variableId":"38"},"188":{"type":"xic","variableId":"82"},"189":{"type":"xio","variableId":"1"},"190":{"type":"otu","variableId":"38"},"191":{"type":"xic","variableId":"42"},"192":{"type":"xic","variableId":"53"},"193":{"type":"xio","variableId":"1"},"194":{"type":"otl","variableId":"39"},"195":{"type":"xic","variableId":"42"},"196":{"type":"xic","variableId":"53"},"197":{"type":"xio","variableId":"1"},"198":{"type":"otu","variableId":"42"},"199":{"type":"xic","variableId":"43"},"200":{"type":"xic","variableId":"59"},"201":{"type":"xio","variableId":"1"},"202":{"type":"otl","variableId":"39"},"203":{"type":"xic","variableId":"43"},"204":{"type":"xic","variableId":"59"},"205":{"type":"xio","variableId":"1"},"206":{"type":"otu","variableId":"43"},"207":{"type":"xic","variableId":"67"},"208":{"type":"otu","variableId":"70"},"209":{"type":"xio","variableId":"39"},"210":{"type":"otu","variableId":"77"},"211":{"type":"xio","variableId":"39"},"212":{"type":"otu","variableId":"78"},"213":{"type":"xio","variableId":"39"},"214":{"type":"otu","variableId":"79"},"215":{"type":"xio","variableId":"38"},"216":{"type":"otu","variableId":"80"},"217":{"type":"xio","variableId":"38"},"218":{"type":"otu","variableId":"81"},"219":{"type":"xio","variableId":"38"},"220":{"type":"otu","variableId":"82"},"221":{"type":"xic","variableId":"68"},"222":{"type":"xic","variableId":"135"},"223":{"type":"otl","variableId":"83"},"224":{"type":"xic","variableId":"68"},"225":{"type":"xic","variableId":"141"},"226":{"type":"otu","variableId":"83"},"227":{"type":"xio","variableId":"68"},"228":{"type":"otu","variableId":"83"},"229":{"type":"xic","variableId":"1"},"230":{"type":"otu","variableId":"39"},"231":{"type":"xic","variableId":"1"},"232":{"type":"otu","variableId":"40"},"233":{"type":"xic","variableId":"1"},"234":{"type":"otu","variableId":"41"},"235":{"type":"xic","variableId":"1"},"236":{"type":"otu","variableId":"66"},"237":{"type":"xic","variableId":"1"},"238":{"type":"otu","variableId":"67"},"239":{"type":"xic","variableId":"1"},"240":{"type":"otu","variableId":"68"},"241":{"type":"xic","variableId":"1"},"242":{"type":"otu","variableId":"69"},"243":{"type":"xic","variableId":"1"},"244":{"type":"otu","variableId":"38"},"245":{"type":"xic","variableId":"1"},"246":{"type":"otu","variableId":"42"},"247":{"type":"xic","variableId":"1"},"248":{"type":"otu","variableId":"43"},"249":{"type":"xic","variableId":"1"},"250":{"type":"otu","variableId":"70"},"251":{"type":"xic","variableId":"1"},"252":{"type":"otu","variableId":"77"},"253":{"type":"xic","variableId":"1"},"254":{"type":"otu","variableId":"78"},"255":{"type":"xic","variableId":"1"},"256":{"type":"otu","variableId":"79"},"257":{"type":"xic","variableId":"1"},"258":{"type":"otu","variableId":"80"},"259":{"type":"xic","variableId":"1"},"260":{"type":"otu","variableId":"81"},"261":{"type":"xic","variableId":"1"},"262":{"type":"otu","variableId":"82"},"263":{"type":"xic","variableId":"1"},"264":{"type":"otu","variableId":"83"},"265":{"type":"xic","variableId":"39"},"266":{"type":"xio","variableId":"1"},"267":{"type":"xio","variableId":"40"},"268":{"type":"xio","variableId":"41"},"269":{"type":"xio","variableId":"66"},"270":{"type":"xio","variableId":"67"},"271":{"type":"xio","variableId":"68"},"272":{"type":"xio","variableId":"69"},"273":{"type":"xio","variableId":"38"},"274":{"type":"xio","variableId":"42"},"275":{"type":"xio","variableId":"43"},"276":{"type":"ote","variableId":"6"},"277":{"type":"xic","variableId":"40"},"278":{"type":"xio","variableId":"1"},"279":{"type":"xio","variableId":"39"},"280":{"type":"xio","variableId":"41"},"281":{"type":"xio","variableId":"66"},"282":{"type":"xio","variableId":"67"},"283":{"type":"xio","variableId":"68"},"284":{"type":"xio","variableId":"69"},"285":{"type":"xio","variableId":"38"},"286":{"type":"xio","variableId":"42"},"287":{"type":"xio","variableId":"43"},"288":{"type":"ote","variableId":"7"},"289":{"type":"xic","variableId":"38"},"290":{"type":"xio","variableId":"1"},"291":{"type":"xio","variableId":"39"},"292":{"type":"xio","variableId":"40"},"293":{"type":"xio","variableId":"41"},"294":{"type":"xio","variableId":"66"},"295":{"type":"xio","variableId":"67"},"296":{"type":"xio","variableId":"68"},"297":{"type":"xio","variableId":"69"},"298":{"type":"xio","variableId":"42"},"299":{"type":"xio","variableId":"43"},"300":{"type":"ote","variableId":"9"},"301":{"type":"xic","variableId":"42"},"302":{"type":"xio","variableId":"1"},"303":{"type":"xio","variableId":"39"},"304":{"type":"xio","variableId":"40"},"305":{"type":"xio","variableId":"41"},"306":{"type":"xio","variableId":"66"},"307":{"type":"xio","variableId":"67"},"308":{"type":"xio","variableId":"68"},"309":{"type":"xio","variableId":"69"},"310":{"type":"xio","variableId":"38"},"311":{"type":"xio","variableId":"43"},"312":{"type":"ote","variableId":"10"},"313":{"type":"xic","variableId":"67"},"314":{"type":"xio","variableId":"1"},"315":{"type":"xio","variableId":"39"},"316":{"type":"xio","variableId":"40"},"317":{"type":"xio","variableId":"41"},"318":{"type":"xio","variableId":"66"},"319":{"type":"xio","variableId":"68"},"320":{"type":"xio","variableId":"69"},"321":{"type":"xio","variableId":"38"},"322":{"type":"xio","variableId":"42"},"323":{"type":"xio","variableId":"43"},"324":{"type":"ote","variableId":"12"},"325":{"type":"xio","variableId":"6"},"326":{"type":"xio","variableId":"7"},"327":{"type":"ote","variableId":"8"},"328":{"type":"xio","variableId":"9"},"329":{"type":"xio","variableId":"10"},"330":{"type":"ote","variableId":"11"},"331":{"type":"xio","variableId":"12"},"332":{"type":"xio","variableId":"83"},"333":{"type":"ote","variableId":"13"},"334":{"type":"xic","variableId":"12"},"335":{"type":"ote","variableId":"65"},"336":{"type":"xic","variableId":"63"},"337":{"type":"ote","variableId":"64"}},"ladder":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95],"meta":{"nextVariableId":144,"nextRungId":96,"nextElementId":338,"isLegacyFiddle":false}}</script>
+
+<script>
+(() => {
+  "use strict";
+
+  const PHASE_VARS = [
+    'Fase_Verde_A', 'Fase_Amarelo_A', 'Fase_Vermelho_Geral_AB',
+    'Fase_Pre_Pedestre', 'Fase_Ped_Verde', 'Fase_Ped_Pisca', 'Fase_Pos_Pedestre',
+    'Fase_verde_B', 'Fase_Amarelo_B', 'Fase_Vermelho_Geral_BA'
+  ];
+
+  const LATCH_VARS = [
+    'Pedido_Pedestre', 'Pulso_Botao_Ped', 'Mem_Botao_Ped',
+    'Pulso_IR_Ped', 'Mem_IR_Ped', 'Pulso_Start', 'Mem_Start',
+    'Ext_A_25', 'Ext_A_30', 'Fim_Verde_A',
+    'Ext_B_25', 'Ext_B_30', 'Fim_Verde_B', 'Pisca_Desligado'
+  ];
+
+  /* =========================================================================
+     1. MOTOR CLP (95 REDES LADDER, 16 TEMPORIZADORES TON + PRIORIDADE PEDESTRE)
+     ========================================================================= */
+  function makePLC(data) {
+    const vars = data.variables;
+    const byName = {};
+    const values = {};
+    const timers = {};
+    const rungs = data.ladder.map(id => data.rungs[id].map(i => data.elements[i]));
+
+    Object.entries(vars).forEach(([id, v]) => {
+      values[id] = v.value;
+      if (!v.isChild) byName[v.name] = id;
+      if (v.type === 'timer') {
+        const c = {};
+        v.children.forEach(i => { c[vars[i].name] = String(i); });
+        timers[id] = { ...c, ms: 0 };
+      }
+    });
+
+    let activity = [];
+    let pedShortGreenActive = false;
+
+    const get = (n) => values[byName[n]];
+    const set = (n, val) => { values[byName[n]] = val; };
+
+    function setPedShortGreen(val) {
+      pedShortGreenActive = !!val;
+      if (pedShortGreenActive) {
+        // Ajusta PRE visual dos timers de verde para 15 s enquanto a prioridade estiver ativa
+        values[timers[byName['Timer_Verde_A']].PRE] = 15;
+        values[timers[byName['Timer_Verde_B']].PRE] = 15;
+      } else {
+        values[timers[byName['Timer_Verde_A']].PRE] = 20;
+        values[timers[byName['Timer_Verde_B']].PRE] = 20;
+      }
+    }
+
+    function getPedShortGreen() {
+      return pedShortGreenActive;
+    }
+
+    function forceSafeStopState() {
+      setPedShortGreen(false);
+      for (const p of PHASE_VARS) set(p, false);
+      for (const l of LATCH_VARS) set(l, false);
+      set('Verde_A', false);
+      set('Amarelo_A', false);
+      set('Vermelho_A', true);
+      set('Verde_B', false);
+      set('Amarelo_B', false);
+      set('Vermelho_B', true);
+      set('Verde_Pedestre', false);
+      set('Vermelho_Pedestre', true);
+      set('Buzzer_Pedestre', false);
+      for (const t of Object.values(timers)) {
+        t.ms = 0;
+        values[t.EN] = false;
+        values[t.TT] = false;
+        values[t.Q] = false;
+        values[t.ACC] = 0;
+      }
+    }
+
+    function applyPedestrianShortGreen() {
+      if (!pedShortGreenActive) return;
+
+      const inA = !!get('Fase_Verde_A');
+      const inB = !!get('Fase_verde_B');
+      if (!inA && !inB) return;
+
+      const axis = inA ? 'A' : 'B';
+      // Cancela extensões adaptativas (25 s / 30 s) para dar prioridade ao pedestre
+      set('Ext_' + axis + '_25', false);
+      set('Ext_' + axis + '_30', false);
+
+      const t = timers[byName['Timer_Verde_' + axis]];
+      if (t && values[t.ACC] >= 15) {
+        const preMs = Math.round(values[t.PRE] * 1000);
+        t.ms = preMs;
+        values[t.ACC] = values[t.PRE];
+        values[t.Q] = true;
+        values[t.TT] = false;
+        set('Fim_Verde_' + axis, true);
+      }
+    }
+
+    function scan(ms = 20) {
+      activity = [];
+      for (const rung of rungs) {
+        let power = true;
+        const states = [];
+        for (const el of rung) {
+          const id = String(Array.isArray(el.variableId) ? el.variableId[0] : el.variableId);
+          switch (el.type) {
+            case 'xic': power = power && !!values[id]; break;
+            case 'xio': power = power && !values[id]; break;
+            case 'ote': values[id] = power; break;
+            case 'otl': if (power) values[id] = true; break;
+            case 'otu': if (power) values[id] = false; break;
+            case 'ton': {
+              const t = timers[id];
+              const preMs = Math.round(values[t.PRE] * 1000);
+              t.ms = power ? Math.min(t.ms + ms, preMs) : 0;
+              values[t.EN] = power;
+              values[t.ACC] = t.ms / 1000;
+              values[t.Q] = power && t.ms >= preMs;
+              values[t.TT] = power && !values[t.Q];
+              break;
+            }
+            default: throw new Error('Elemento não suportado: ' + el.type);
+          }
+          states.push(power);
+        }
+        activity.push(states);
+      }
+
+      // Se o botão de pedestre foi pressionado, encurta o verde da via ativa de 20 s para 15 s
+      if (get('Pedido_Pedestre') && !pedShortGreenActive) {
+        setPedShortGreen(true);
+      }
+      applyPedestrianShortGreen();
+
+      if (get('Stop Button')) {
+        forceSafeStopState();
+      }
+    }
+
+    function name(id) {
+      const v = vars[String(id)];
+      return (v.isChild ? vars[v.parent].name + '.' : '') + v.name;
+    }
+
+    return {
+      vars, values, timers, rungs, get, set, scan, name, byName,
+      forceSafeStopState, setPedShortGreen, getPedShortGreen,
+      get activity() { return activity; }
+    };
+  }
+
+  const source = JSON.parse(document.getElementById('sourceData').textContent);
+  const $ = (id) => document.getElementById(id);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  const sourceB64 = 'eyJ2IjoyLCJkIjoiZU5xdFhGdHZZemNPX2lzTFB3dkZFYW5ydkUzYTZhSkFXOHpPRnZOaUdJRTc4VTRET0hIaE9FVXZtUC0tRktYak9iNlNRZlRnQURhT1BsTGtKNUtTZVBMUDdJX2w5bjc1NjNyMU5Idnp6MndvZng2WEQ2dlptOWxfZDh2dDdsODN6N3ZkNW5GbVpydV9maS1fX3JyWnJPbmJIOHYxTTMzOTMzTDl0UHBpWnZaZzNPWjM1VENjREx2WjdKYWIyX2VydTlYVGJydVNScnFwd05YajAyWjctX0YtZWZ0V0d1ZlBqN3VSeG9YSnVJLXI3ZDFLRmhVblE5NC1MTGVyOVVZZWxBN2xQS3pXdnlsRzVSUHR4QW5aNFl4NjhpaDdUajk1R0p3b3FIVzB4WE1TMWFPblBQbmxfbUZGN2o3MjNxNzhURl92bjk2VEZSNTNzemU3N2ZQS3pENzlkci0tb3g5bWItYldHeHVNamNZbVlfTmlMMllvSXFhVWV2ZnpWWTJLa0c4TDdDamo5eWJSdW9JMEpka3Z2N3dHYWNxOV83d0dhTXJIdDk5LS14WHE4Zm5oVnpiYmFBb0JhRXJSOXhfZVhRWUNBUW5DaVV2UHJDNkZVeUVhU0FheXdjR2dQWFFxeEE1T2hWQ1FVZ2VuVnFUOGVxY3lFQTZ2ZDJvRnNscW5vZ0FFNTVacFhlcl9YbTJYNnhjNUZ0R2dNLWdOQm9QeDBMR0lIUnlMVUpCY0I4ZFdKUDk2eDFhZzhIckhWcUNvWHEwQzBKVDkzeS1mVnJkXzZOSVQ1dU9CeXF6cmh1T0I2dHpyN0JtWkV4TGV2aFhWZG5CSnVqd1VCZWszOGdRdVpidWJGNjBmNTQwTHhrWGprbkZIMmM3MXlIYXV4SEhYSTl0VnBBN1pyZ0oxeUhZVnFFZTJZeVFfWE14MkwzT3F0OGFEOFdpOE05NGZPdFhiRGs3MWpBUWRuRnFSOFBWT3JVRHU5VTZ0UVA3MTJhNENoY3ZaN3VabE5ZeVB4aWZqc3dtRENVYzFqTzlSd19pU25uMlBHcVlpZGFoaEdDaDBxR0Vxa0gxOXFxdEFjTHExX09HRGVxY1NwbnpfOGJzUHQtLWVQajF2Ti1Ld0tidF8ydHh0Ym5fZTdKNjNqX0xBS1p0dm52Xy1tMWlvMWpVY3A2cjNXXzJPTHNTVDBhdTdtcWpFb2VuYzBQZjNUNS1XNHRDVGd1TDk1a210YzV6U2pRYmQzLW4zb1BHQVljX3JKMXJsNDFtSE9IWktxcDlXRHk4WWlTZFNLeHZGZ2U1SXBIS1lQNUhIQjBqaXVIQWtUamZxSUxiOXVidDlld3RlSEpST0J0RldTQnAwd0p2N0IyMGRtb1lqWVRjS0RaTTlHU1JybU9Dc2htTEJtUTRZVXRiUTdYZXJwX1g5NS1XZEdEM1N4WE9WZzFrcU1sanlKZ1dUb2tuSnBLTmlNX1VvTmxNcG8xS1BZck1pZFNnMksxQ0hZck1DNll0TmZ4MHBEeGU5T3FXaHdxdlptZ3dtbzhuTzVLTnFNX2VvTmpNajlhZzJLMUtIYXJNQ2RhZzJLNUMtMnBTUXdxVmQ0VXZYYW80bUo1T3pzY05BbjZONk1fZW9OM01wcFhLUGVyTWlkYWczR1lobTNNR3hGY2wyV0s4TkNpNjY5b1VMMWc1SUhuWDA4ZlFKOURrNk9LTUhlcHh6RDhCWVBjN09ScXdPcDJjalZJZnpzeEVxZGxpLUkxWTY4Zkw1ZWx2bFoxcTlsbGF2dGZRQi11Q3huM01YUHllLUxScTYtTGxpMlI1LXJsRFF3ODhWQ2w5X0tEQkNuZFpVWnpaR0doLVg2NnB5WDFVdXJNcU4xY21WVlo4N3EzcXgwLWZXcW1IMXVMZHFVRDF1cmhxVXVzQ0tFaFFNWjMxOHRJUFYtQmhvX1FLdFg2QzREUlMzNGFqS29nZDYtQmdxVm85Q2E4VHFVR3FOVUIyS3JSRktYVzVaRkxGT0M2N3padzBxUDlNYUJsckRRSEdiVW9VOXZxbTBYYTRxTFZfRDJTNlhsU05XN3VGbmh1cHhZVGxDcVlzdkswS2RGbDkxRl8zajBSWmE0MmFrWll5MGpKRkNOMUxvUHI2M3RGMHVMaTFmeXRrdVY1Y2pWb195cTBIMUtMOGFsTHI4R3I3eElsaTY0T2d6eHlVcVg5TlNkclNVSFlWd1J5SGNIWmRnMktVRVE2NHFYSmNTckdIMUtNRWFWSThTckVGaEgxLW5MNFMyZlg3OHpKMXd0bmpLQUhrR1NrdUJjUXR1VjV0N0V4YmNmamFQSmkyNG9XeGVOc1FMN2hHYmw3SzZESXJzYVBMdGdudTZhZ2ZSZ2p1MTV0eEh0S2d0V0hPYkRaVEJwYnlkVTFLSE1yb1VxSFBLN0ZDR2x4SnpUbHRCS09OTGtWZzdWeGExOVdnLWFXQXBwZGdjd1hBRHhLSzJBYzBuZlJDbEpwcGpNbGpxd1ZMVnpJbUd4RUxIMHl6YU9KcG9HVm1LaF8wOWNQbGVGQnF2ZzRIdE1CaS1VaXpmaTA2VG04V1NTLWMtbU1QTEtSUEFCRFRCbVVBMkRDWkVFOG9rU3JhY2gyemlZS0kxRVV3c3k2Rmt0WGwwSm5vVGc0blJ4R1FpQ3k5elNJTkoxaVF3aVo4dE0wbk9USTRTRjdYTFpaNnl5WVBKeFRnbDhzOG5oMUltRjN1V0lINXlya0dmTXE4U2NvODN4b3ZhLUVFX2t4TUh5c3RmOTFPTDJza3hiOXNxLWpCbndtbEZ2cWdkRnZRekRRWWFYSXU1UmUyWG1FOXFPdnJRS0NndVFLYk9ZU2xBbnpMS0RSZFRpR01lazgtUG9zNmk5aXJNYWZYUVZ4cEZ6cmFPcWMyemRxUW8tZHM2R3VVTFB4M1BtbHh1UFUyUHZHMTltWjdqR1hzYVRBNjM1SEhyeV9RY3o1cGNiOG4zbHB4dkE0dmtXUk1MTE5IQWhySW1XQ1RQbWdoaEE0a2tMdGpJSXV0aW9jSEVDaHRwVkN3aVBjLVdpR0ZqNmNtalVaRVhJczgwMG1CaWh5VjYyRlJFZXA1bG9zSEVFRXNVc2FtSTlEekxWRllpaVNTYTJGeEVlcDVscHNIRUZFdFVzWmxGOGl5Sk16YVRTS0tMelN5U1o1bkxDaDdvUTR1WGVWTXVYdWRBdkFIaURSQnZnSGxUYmxIcFoxcTdBd19PX0pVRzEtQXg4UG9uREk0Zm9ZWUR3bUFXQlE0SXhDTGdLQkk0SkJDWmdNa1VPQ2lVU01LaEpIQlk0RmdDOUNsTHBOelkwVS1rVGdra0hFa0NhMWxDQ2NlU3dOb1J0UUFaZzdVamhnRXpMTEoyeEREZ3dCSlpPeUlhWUlHS05Wd1JGQmFveU5vUjM4QVZxTWphRWUyQWFSZFpPMWVDRzBPeFpzUS1ZUFpGMW9yWUI0NmhXQ3NpSVRBSkkydEZKQVFPUEltMUlpNENjekd4VnNSRjhBVXFzVlpFU1dCS3BocEdDU29VcU1SYUVUT0JtWmxZSzJJbUJJWmlyVUlKdW9FLWhFSE1CR0ltVUpnQ29pUVFKWUVvQ1JTamdMZ0lrVVd5OWtSSm9IQUZ4RVVnTGdKeEVTaFdBWkVRaUlSQUpBUUtWSkJLR0dmVmVKWkVRcUJnQmNRLUlQWUJzUThvVWdIUkRvaDJRTFNEWEJvV1M4RG5LUlJySU5FT0I0cjV4RGNrdmlIeERRY0stRVEwcEFDRnhEQzBKVUhRYzB5dGNzb19SNklXV25xY09JVVVtWkRJaEpZZUp4WWhoU1FrLWlEUkJ5a1dJYWVoY214UHlZVWVwNUNFSEpJeXAwWUtTVmlTRVBPbUhLVFBrWGlEbkljSzk4cVJPUDFFc3JCa2gzS3dUVjhKZ3dJVVpkelZldlZBR1hoTXV2LU15ZnZQLTAtY3VXdDMtZy1Vc0VzSV9NTDVlUDlRN1RHZlBrU2hhekYybGt0STdqcFNZaVN2UVFyWGtTaTJqQTNobDVFb2lvOE40SmVSYU9tT19kNVhrT3hzMy1GOUdZb1c5cjZqLXpJV1JZNTlBX2NWbzFOSTJ6ZHJYd0dMczMxVDloV3c2a0lyV0o0aTFyNXAtZ29Zc08ydFlQekFiclJKQW1Qelc4SC15SnFCWUhfSHN3U3J3aExzbjFrdlFCV1daUDZCaVFHQy1hbDgySGRqWHdiemJIMlFxSS16ZmF2MEZhdzZ5YXloQlE0SFQyMk9uMG9zRWExZ2lycEdFRlFpQmVzM2taTDFrVmNTQ3RibldJSGgtaVFqcjEyY0duLXpXNTA4NVdmN1RsMUpZQmFnV0tBYkJCck85czIyVjNSbmVqa1FCSEtrYzZnUjZBU29LbEFLT3ZVcHlmQnV0dTlMdlNLeDZwVlVFaVhMczBRdldMNmF5d3Vtcnc4ZFduNTlBc1dFOElMbDZ4Uzkwd2owS29GQkVNaGs5bEVqTUYxX3FHWjJuNjhfVmJOMkVNSk56Y2hCTUh6TnRRR0VwemlKQmhTZTRwZ1VCTXZYdEJlOFlJbUtKWkMtSm9RZ21MNkctcEN1Tzd0VlZWbFRlMFdCOUpidEZZVTh5LXNuZ29JM0VRV2lWbmxPcGJzUWJocVdRUHBVbjRxYUdTYk5ETE13US1aREdqUXpURmJqblNRWXZ0b2hTWmF2RWxXV1R5ckxKNVhsazhENVpxLWswbDdGLVN6WVB2TXF5MVlqTVlPbWFzeENwSGRzaVN6WW5xTno5Z29PNW5CZDk4UnhOMGVWN2tLS2JWaUM1WFBkSWd5RFlvcXR5VWVZWS12ZnVUTEo5cGlxcm05ZE5aS0xXc1BNbGRKNG1IMXRocm1pRzh5LU5yckl1cWxjMEpwUFJCOVlxYnF2ZHJOV05RV3JXZ0JXMnR3V3czN3Q0NUNscWc0V3JKVUtudmFZcHVLeFZnaEJ0Wml4VmhXRExBd3ExVUMxRk9Cd0tUeGZrb21hUXhRTHdsS0FoaVlzaGRqUWdtb0dVVEJ1ZXl6cFpwQlZNNUQydVcwR3FQSUJDajVvcXFIT0I2anpnYlRUSFdlZzhnRUtQbWluV2FqekFlcDhJTzEzMnd5Y3lnZE81d05weTl2STVxUmFxSVlzNTFXcUNSbWh4VWtYZGFvbG5XcFpvOXJCeHZlYzFkcGp1c05PTHlTRWtsajRPVlRwSnVTRGRpanF2VTYzb05STmxSQjh1bTYzVVdoV25lc0dhU2RtMjNPcWxSQ0U0bWc4XzlXZE9RZW4xRTIxRkVJUTdOYkFvdTRJVzFnS0pldnhjNnExRUFmQmJqVnFTUnZpcGxzRW5XNVJ0UmFpRS16V2hIclZhYjIwTDdZdFFFZlZXb2hKRmQ1aTF0MGtERHJka21vdEpDRXJqRUoxR3dWcGg5d3ExS1JhQ2tuSUNxNkI2ZllKS2VsVVU2MkVMR1NGSmpOYnpVMkhsZmJKdmk2RXJGb0lXVWdLcm9GNW5XcEJwNXBxSFdRaEo0d3lzLXBPUjl3dTF6dGQxWDRacFAxeXV5Q1c5c3VqYWs2bm1sZXBKbVNFVVdiVVpDc1lCQl9Va2hLR3JEbkNCaXVzZzNyV0JkYnEwSVJZVkUtN3dLSU9UY2dJc1QybU9xSUdLM2loSGpPQXRGc2UwUVF2MUdNR3NGbUZCb0lYYW1nRFVPVmxBQ2t2MV9vWlFEZ3pyYmVTSUcyWVI2bENQTEsxMEFhUV9OQ2tSczBsQmtEU29Ra1JxYXFHZy1hZ0FkQ3F3RlM3TlpCMnpBM01hVFl4SUcyWTIxTkJVOWtEUmhWWTBwUzdnQ29IdUVGVEE0SlRPY0NwQ2lOd0tnYzRwNmtYd0trYzRJSW1qWUpUT2NBbFZYWnhLZ2RJbS1XV1hMektBUjVVdWNXckhPQ2RLclY0bFFOOFVHVVdyM0tBdEZGdWljV3JIQkFHVlY0SktnY0VVS1dWb0hKQWNLcElHMVJuMXhBMFozWWczaGhYMDRha3VXSUhhWV9jNGw0Y05KZnNFSzBxUVVuM3hpMEtTWHZrRmwtaTAxeTBRX1NhbTNhSTRYcm5TTE9IcWprUlZOZkhFSFZsYVZJMVRVQlNkVTFBVXJWTlFGTDFUVUJTTlU1QTBwV2xTZFU2QVVuVk93RkhGOG1udlVEMUtWMlRZaDQwSHMyNnJVRUcxVktXdHNqTjhkbXBIQzlkSnpmSDU2Qnl2TFJIYm83UFNlWFJuRFVleFdHNDd0RmNuMUtkVS1DZ2FXTEJRYlU5dzhGcFBJclNIdGsxb1VIalVSeWl4cU00SkkxSFVkb2tWNC1pZEtkYzF3dEttLVRtVVNzMEx0cHFOMTNETkZwTkF4MktlLVEyMGFCeXFiUkhiaTYxU2VWU2FZX2NmQVdEeWxmU2xYTHpGWUJta1NLZ3lxVWdOSkRhaGlhRm9fcVUxRUZhbnhJNlNOczBCUmMwbTBsSHB0WHRLSVNpZXIyRTRvVnlOUWFDcWcwYlVSRGFIcFB1Y0pwUUwxUTh0ZUVaaFVQVDBJUUtQcUNTdWJ3NHVsN2UzYTIyOWFWUmc4WVpiNEtKSnBueVZxSGgxMElOdnhCcUR2LVp2SUhCOEt0YWh0XzNOUHlpcHpuODMtUm1mS2R6XzAtdERiX0ZhY2JYTncyX3Qya09fM0d2R1ZfUjNQX1hWNk43S2RNY3ZvMXBUbDdETkpQM0w4M2hpNWRtZk9QeTZQOV9QYXgyUzM1TmRfWG43dVBFZk9YZFFfN3h3X1BqNV9KRER2WDd1X3BhVVBrSmFiS3otNmNmVjUtWG5fNzZfdjd1YnIzX1QzUmZfZzhYUnRabyJ9';
+
+  const phases = {
+    Fase_Verde_A:           ['Via A · Verde', 'Timer_Verde_A', 'Via A (N/S) liberada; faixas L/O com 13 s verde e 7 s vermelho piscante.'],
+    Fase_Amarelo_A:         ['Via A · Amarelo', 'Timer_Amarelo_A', 'Atenção (3 s): transição direta para Via B sem vermelho simultâneo.'],
+    Fase_verde_B:           ['Via B · Verde', 'Timer_Verde_B', 'Via B (L/O) liberada; faixas N/S com 13 s verde e 7 s vermelho piscante.'],
+    Fase_Amarelo_B:         ['Via B · Amarelo', 'Timer_Amarelo_B', 'Atenção (3 s): transição direta para Via A sem vermelho simultâneo.']
+  };
+
+  /* =========================================================================
+     2. ESTADO GLOBAL, ÁUDIO WEB API E TOAST
+     ========================================================================= */
+  let plc, paused = false, simTime = 0, accumulator = 0, lastFrame = performance.now();
+  let previousPhase = '', cycleStart = null, lastCycle = null, completedCycles = 0;
+  let pulses = {}, conflictCounter = 0;
+  let cameraMode = 'iso'; // 'iso' | '2d'
+  let ladderMode = 'focus'; // 'focus' | 'all' | 'energized'
+  let visibleRungs = [];
+  let soundOn = false, audioCtx = null, lastBeepTime = -1;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  function playBuzzerBeep() {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 920;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.14);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    } catch (e) { /* silencioso se navegador bloquear */ }
+  }
+
+  /* =========================================================================
+     3. REGRA DE LIBERAÇÃO POR FAIXA (13 s VERDE + 7 s VERMELHO PISCANTE)
+     ========================================================================= */
+  function evalCrosswalkState(plcInst, cwCode) {
+    const vA = !!plcInst.get('Verde_A');
+    const aA = !!plcInst.get('Amarelo_A');
+    const rA = !!plcInst.get('Vermelho_A');
+    const vB = !!plcInst.get('Verde_B');
+    const aB = !!plcInst.get('Amarelo_B');
+    const rB = !!plcInst.get('Vermelho_B');
+
+    // Via B (L/O) aberta e Via A (N/S) vermelha -> faixas N e S (13 s verde + pisca)
+    if ((cwCode === 'N' || cwCode === 'S') && vB && rA && !vA && !aA) {
+      const tB30 = plcInst.timers[plcInst.byName['Timer_Verde_B_30']];
+      const elapsed = tB30 ? plcInst.values[tB30.ACC] : 0;
+      if (elapsed < 13) {
+        return { green: true, red: false, blinking: false, elapsed, source: 'NS_green' };
+      }
+      const blinkOn = Math.floor((elapsed - 13) * 2) % 2 === 0;
+      return { green: false, red: blinkOn, blinking: true, elapsed, source: 'NS_pisca' };
+    }
+
+    // Via A (N/S) aberta e Via B (L/O) vermelha -> faixas E e W (13 s verde + pisca)
+    if ((cwCode === 'E' || cwCode === 'W') && vA && rB && !vB && !aB) {
+      const tA30 = plcInst.timers[plcInst.byName['Timer_Verde_A_30']];
+      const elapsed = tA30 ? plcInst.values[tA30.ACC] : 0;
+      if (elapsed < 13) {
+        return { green: true, red: false, blinking: false, elapsed, source: 'LO_green' };
+      }
+      const blinkOn = Math.floor((elapsed - 13) * 2) % 2 === 0;
+      return { green: false, red: blinkOn, blinking: true, elapsed, source: 'LO_pisca' };
+    }
+
+    return { green: false, red: true, blinking: false, elapsed: 0, source: 'stop' };
+  }
+
+  function isBuzzerCurrentlyActive() {
+    if (!plc) return false;
+    return evalCrosswalkState(plc, 'N').green || evalCrosswalkState(plc, 'E').green;
+  }
+
+  /* =========================================================================
+     4. ENTIDADES 3D: VEÍCULOS E 20 PEDESTRES (VERDE + PISCA ACELERADO)
+     ========================================================================= */
+  const CAR_COLORS = ['#38bdf8', '#f59e0b', '#e2e8f0', '#a78bfa', '#fb7185', '#34d399', '#60a5fa', '#f97316'];
+  const cars = [];
+  function initCars() {
+    cars.length = 0;
+    const lanes = [
+      ['A', -55,  1], ['A', -20,  1], ['A',  20, -1], ['A',  55, -1],
+      ['B',  20,  1], ['B',  55,  1], ['B', -55, -1], ['B', -20, -1]
+    ];
+    let cIdx = 0;
+    for (const [axis, lane, dir] of lanes) {
+      for (let i = 0; i < 2; i++) {
+        cars.push({
+          axis, lane, dir,
+          pos: i === 0 ? -155 : -235,
+          speed: 0,
+          braking: false,
+          color: CAR_COLORS[(cIdx++) % CAR_COLORS.length],
+          len: 36, wid: 18, h: 13
+        });
+      }
+    }
+  }
+
+  const PED_PROFILES = [
+    // Faixa NORTE (y = -110)
+    { name: 'Amina',   skin: '#3a2013', hairColor: '#120e0e', hairStyle: 'afro',          hat: null,      top: '#f43f5e', bottom: '#1e293b', outfit: 'dress',  cw: 'N', dir:  1, laneOff: -10, pace: 0.120, delay: 0.0,  crossMode: 'green' },
+    { name: 'Kenji',   skin: '#f3d2a3', hairColor: '#18181b', hairStyle: 'straight_dark', hat: null,      top: '#38bdf8', bottom: '#334155', outfit: 'jacket', cw: 'N', dir: -1, laneOff:  -5, pace: 0.125, delay: 1.4,  crossMode: 'green' },
+    { name: 'Beatriz', skin: '#f2c8a8', hairColor: '#854d0e', hairStyle: 'long',          hat: 'cap',     top: '#a855f7', bottom: '#1e1b4b', outfit: 'skirt',  cw: 'N', dir:  1, laneOff:   0, pace: 0.118, delay: 2.8,  crossMode: 'green' },
+    { name: 'Carlos',  skin: '#8e5c3e', hairColor: '#cbd5e1', hairStyle: 'short',         hat: null,      top: '#eab308', bottom: '#1e293b', outfit: 'shirt',  cw: 'N', dir: -1, laneOff:   5, pace: 0.115, delay: 11.4, crossMode: 'late'  },
+    { name: 'Lin',     skin: '#ebd0a7', hairColor: '#0f172a', hairStyle: 'bun',           hat: null,      top: '#14b8a6', bottom: '#0f172a', outfit: 'jacket', cw: 'N', dir:  1, laneOff:  10, pace: 0.260, delay: 13.3, crossMode: 'pisca' },
+
+    // Faixa SUL (y = +110)
+    { name: 'Rafael',  skin: '#9c6644', hairColor: '#1c1917', hairStyle: 'short',         hat: null,      top: '#10b981', bottom: '#1f2937', outfit: 'shirt',  cw: 'S', dir: -1, laneOff: -10, pace: 0.122, delay: 0.0,  crossMode: 'green' },
+    { name: 'Mei',     skin: '#f4d5aa', hairColor: '#0f172a', hairStyle: 'bun',           hat: 'beanie',  top: '#fbbf24', bottom: '#334155', outfit: 'skirt',  cw: 'S', dir:  1, laneOff:  -5, pace: 0.120, delay: 1.4,  crossMode: 'green' },
+    { name: 'Zara',    skin: '#331c10', hairColor: '#111111', hairStyle: 'afro',          hat: null,      top: '#ec4899', bottom: '#0f172a', outfit: 'dress',  cw: 'S', dir: -1, laneOff:   0, pace: 0.124, delay: 2.8,  crossMode: 'green' },
+    { name: 'Helena',  skin: '#f7d8bf', hairColor: '#d4a84f', hairStyle: 'long',          hat: null,      top: '#22d3ee', bottom: '#1e293b', outfit: 'jacket', cw: 'S', dir:  1, laneOff:   5, pace: 0.115, delay: 11.4, crossMode: 'late'  },
+    { name: 'Mateus',  skin: '#6e432c', hairColor: '#18181b', hairStyle: 'medium',        hat: null,      top: '#fb7185', bottom: '#1e293b', outfit: 'shirt',  cw: 'S', dir: -1, laneOff:  10, pace: 0.265, delay: 13.3, crossMode: 'pisca' },
+
+    // Faixa OESTE (x = -110)
+    { name: 'Dandara', skin: '#593521', hairColor: '#171212', hairStyle: 'bun',           hat: null,      top: '#fb923c', bottom: '#1e293b', outfit: 'dress',  cw: 'W', dir:  1, laneOff: -10, pace: 0.122, delay: 0.0,  crossMode: 'green' },
+    { name: 'Lucas',   skin: '#e7b694', hairColor: '#5c4033', hairStyle: 'medium',        hat: 'cap',     top: '#60a5fa', bottom: '#1e293b', outfit: 'jacket', cw: 'W', dir: -1, laneOff:  -5, pace: 0.126, delay: 1.4,  crossMode: 'green' },
+    { name: 'Camila',  skin: '#a97554', hairColor: '#291d18', hairStyle: 'long',          hat: null,      top: '#2dd4bf', bottom: '#0f172a', outfit: 'skirt',  cw: 'W', dir:  1, laneOff:   0, pace: 0.118, delay: 2.8,  crossMode: 'green' },
+    { name: 'Hiroshi', skin: '#e8c79a', hairColor: '#141418', hairStyle: 'straight_dark', hat: null,      top: '#818cf8', bottom: '#1e293b', outfit: 'shirt',  cw: 'W', dir: -1, laneOff:   5, pace: 0.115, delay: 11.4, crossMode: 'late'  },
+    { name: 'Sofia',   skin: '#f6d5bc', hairColor: '#9a3412', hairStyle: 'long',          hat: null,      top: '#facc15', bottom: '#1e293b', outfit: 'dress',  cw: 'W', dir:  1, laneOff:  10, pace: 0.260, delay: 13.3, crossMode: 'pisca' },
+
+    // Faixa LESTE (x = +110)
+    { name: 'Tiago',   skin: '#422516', hairColor: '#111111', hairStyle: 'afro',          hat: null,      top: '#e2e8f0', bottom: '#334155', outfit: 'shirt',  cw: 'E', dir: -1, laneOff: -10, pace: 0.124, delay: 0.1,  crossMode: 'green' },
+    { name: 'Yumi',    skin: '#f2cf9e', hairColor: '#141418', hairStyle: 'long',          hat: null,      top: '#f472b6', bottom: '#1e293b', outfit: 'dress',  cw: 'E', dir:  1, laneOff:  -5, pace: 0.120, delay: 1.5,  crossMode: 'green' },
+    { name: 'Mariana', skin: '#bc8664', hairColor: '#3f2a1d', hairStyle: 'bun',           hat: 'beanie',  top: '#4ade80', bottom: '#1f2937', outfit: 'skirt',  cw: 'E', dir: -1, laneOff:   0, pace: 0.118, delay: 2.9,  crossMode: 'green' },
+    { name: 'André',   skin: '#f0c6a5', hairColor: '#6b4c35', hairStyle: 'short',         hat: null,      top: '#f97316', bottom: '#1e293b', outfit: 'jacket', cw: 'E', dir:  1, laneOff:   5, pace: 0.115, delay: 11.4, crossMode: 'late'  },
+    { name: 'Joon',    skin: '#ebd0a7', hairColor: '#111827', hairStyle: 'straight_dark', hat: null,      top: '#38bdf8', bottom: '#0f172a', outfit: 'shirt',  cw: 'E', dir: -1, laneOff:  10, pace: 0.265, delay: 13.3, crossMode: 'pisca' }
+  ];
+
+  const pedestrians = [];
+  function initPedestrians() {
+    pedestrians.length = 0;
+    PED_PROFILES.forEach((p, idx) => {
+      pedestrians.push({
+        ...p,
+        state: 'wait',
+        progress: 0,
+        walkCycle: idx * 0.85,
+        waitDepth: (idx % 3) * 6,
+        crossedThisWindow: false
+      });
+    });
+  }
+
+  function getPedWorldPos(p) {
+    const span = 212;
+    const waitAlong = p.dir === 1 ? (-112 - p.waitDepth) : (112 + p.waitDepth);
+    const along = p.state === 'wait'
+      ? waitAlong
+      : (p.dir === 1 ? -106 + p.progress * span : 106 - p.progress * span);
+    const perp = p.laneOff;
+    if (p.cw === 'N') return { x: along, y: -110 + perp };
+    if (p.cw === 'S') return { x: along, y:  110 + perp };
+    if (p.cw === 'W') return { x: -110 + perp, y: along };
+    return { x: 110 + perp, y: along };
+  }
+
+  /* =========================================================================
+     5. MOTOR 3D ISOMÉTRICO EM CANVAS
+     ========================================================================= */
+  const canvas = $('scene3d');
+  const ctx = canvas.getContext('2d');
+  let cw = 900, ch = 520, dpr = 1;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(320, rect.width);
+    ch = Math.max(260, rect.height);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+
+  const ISO_COS = 0.8660254;
+  const ISO_SIN = 0.5;
+
+  function project(x, y, z = 0) {
+    if (cameraMode === '2d') {
+      const s = Math.min(cw, ch) / 600;
+      return { sx: cw / 2 + x * s, sy: ch / 2 + y * s, s };
+    }
+    const s = Math.min(cw / 1020, ch / 650);
+    return {
+      sx: cw / 2 + (x - y) * ISO_COS * s,
+      sy: ch / 2 + 22 * s + ((x + y) * ISO_SIN - z) * s,
+      s
+    };
+  }
+
+  function poly(pts, fill, stroke = null, lw = 1) {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const pr = project(p[0], p[1], p[2] || 0);
+      if (i === 0) ctx.moveTo(pr.sx, pr.sy);
+      else ctx.lineTo(pr.sx, pr.sy);
+    });
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function drawBox(x, y, z, dx, dy, dz, topC, leftC, rightC, strokeC = null) {
+    const x2 = x + dx, y2 = y + dy, z2 = z + dz;
+    if (cameraMode === '2d') {
+      poly([[x, y, z2], [x2, y, z2], [x2, y2, z2], [x, y2, z2]], topC, strokeC, 0.8);
+      return;
+    }
+    poly([[x, y2, z], [x2, y2, z], [x2, y2, z2], [x, y2, z2]], leftC, strokeC, 0.5);
+    poly([[x2, y, z], [x2, y2, z], [x2, y2, z2], [x2, y, z2]], rightC, strokeC, 0.5);
+    poly([[x, y, z2], [x2, y, z2], [x2, y2, z2], [x, y2, z2]], topC, strokeC, 0.5);
+  }
+
+  function drawRoadBase(night) {
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    if (night) {
+      bgGrad.addColorStop(0, '#040812');
+      bgGrad.addColorStop(1, '#091224');
+    } else {
+      bgGrad.addColorStop(0, '#102235');
+      bgGrad.addColorStop(1, '#19334a');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    poly([[-290, -290, 0], [290, -290, 0], [290, 290, 0], [-290, 290, 0]], night ? '#10201a' : '#244536', '#1e3a2f', 1.2);
+
+    const cwTop = night ? '#364457' : '#6c7c8d';
+    const cwL = night ? '#222d3c' : '#4a5868';
+    const cwR = night ? '#19222e' : '#3d4a58';
+    const blocks = [
+      [-290, -290, 194, 194],
+      [  96, -290, 194, 194],
+      [-290,   96, 194, 194],
+      [  96,   96, 194, 194]
+    ];
+    for (const [bx, by, bw, bh] of blocks) {
+      drawBox(bx, by, 0, bw, bh, 5, cwTop, cwL, cwR);
+      poly([[bx + 18, by + 18, 5.2], [bx + bw - 18, by + 18, 5.2], [bx + bw - 18, by + bh - 18, 5.2], [bx + 18, by + bh - 18, 5.2]], night ? '#142920' : '#2d5742');
+    }
+
+    const asp = night ? '#161e29' : '#2c3746';
+    poly([[-96, -290, 0.2], [96, -290, 0.2], [96, 290, 0.2], [-96, 290, 0.2]], asp);
+    poly([[-290, -96, 0.2], [290, -96, 0.2], [290, 96, 0.2], [-290, 96, 0.2]], asp);
+
+    const yel = night ? '#b49238' : '#e5c158';
+    for (const seg of [[-285, -130], [130, 285]]) {
+      poly([[-3, seg[0], 0.4], [-1, seg[0], 0.4], [-1, seg[1], 0.4], [-3, seg[1], 0.4]], yel);
+      poly([[ 1, seg[0], 0.4], [ 3, seg[0], 0.4], [ 3, seg[1], 0.4], [ 1, seg[1], 0.4]], yel);
+      poly([[seg[0], -3, 0.4], [seg[1], -3, 0.4], [seg[1], -1, 0.4], [seg[0], -1, 0.4]], yel);
+      poly([[seg[0],  1, 0.4], [seg[1],  1, 0.4], [seg[1],  3, 0.4], [seg[0],  3, 0.4]], yel);
+    }
+
+    const dash = night ? 'rgba(203,213,225,.35)' : 'rgba(226,232,240,.55)';
+    for (let d = -275; d <= -145; d += 26) {
+      for (const l of [-38, 38]) {
+        poly([[l - 1, d, 0.4], [l + 1, d, 0.4], [l + 1, d + 13, 0.4], [l - 1, d + 13, 0.4]], dash);
+        poly([[d, l - 1, 0.4], [d + 13, l - 1, 0.4], [d + 13, l + 1, 0.4], [d, l + 1, 0.4]], dash);
+      }
+    }
+    for (let d = 140; d <= 270; d += 26) {
+      for (const l of [-38, 38]) {
+        poly([[l - 1, d, 0.4], [l + 1, d, 0.4], [l + 1, d + 13, 0.4], [l - 1, d + 13, 0.4]], dash);
+        poly([[d, l - 1, 0.4], [d + 13, l - 1, 0.4], [d + 13, l + 1, 0.4], [d, l + 1, 0.4]], dash);
+      }
+    }
+
+    const cwStripe = night ? '#cbd5e1' : '#f1f5f9';
+    for (let i = -84; i <= 76; i += 16) {
+      poly([[i, -124, 0.5], [i + 9, -124, 0.5], [i + 9, -98, 0.5], [i, -98, 0.5]], cwStripe);
+      poly([[i,   98, 0.5], [i + 9,   98, 0.5], [i + 9, 124, 0.5], [i, 124, 0.5]], cwStripe);
+      poly([[-124, i, 0.5], [-98, i, 0.5], [-98, i + 9, 0.5], [-124, i + 9, 0.5]], cwStripe);
+      poly([[  98, i, 0.5], [124, i, 0.5], [124, i + 9, 0.5], [  98, i + 9, 0.5]], cwStripe);
+    }
+
+    poly([[-90, -131, 0.5], [-4, -131, 0.5], [-4, -127, 0.5], [-90, -127, 0.5]], '#fff');
+    poly([[  4,  127, 0.5], [90,  127, 0.5], [90,  131, 0.5], [  4,  131, 0.5]], '#fff');
+    poly([[-131,   4, 0.5], [-127,  4, 0.5], [-127, 90, 0.5], [-131, 90, 0.5]], '#fff');
+    poly([[ 127, -90, 0.5], [ 131,-90, 0.5], [ 131, -4, 0.5], [ 127, -4, 0.5]], '#fff');
+
+    const sA = !!plc.get('Sensor_Via_A');
+    const sB = !!plc.get('Sensor_Via_B');
+    const loopAFill = sA ? 'rgba(56,189,248,0.34)' : 'rgba(56,189,248,0.06)';
+    const loopAStroke = sA ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+    const loopBFill = sB ? 'rgba(56,189,248,0.34)' : 'rgba(56,189,248,0.06)';
+    const loopBStroke = sB ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+
+    poly([[-76, -164, 0.6], [-12, -164, 0.6], [-12, -138, 0.6], [-76, -138, 0.6]], loopAFill, loopAStroke, sA ? 2.2 : 1.1);
+    poly([[ 12,  138, 0.6], [ 76,  138, 0.6], [ 76,  164, 0.6], [ 12,  164, 0.6]], loopAFill, loopAStroke, sA ? 2.2 : 1.1);
+    poly([[-164,  12, 0.6], [-138,  12, 0.6], [-138,  76, 0.6], [-164,  76, 0.6]], loopBFill, loopBStroke, sB ? 2.2 : 1.1);
+    poly([[ 138, -76, 0.6], [ 164, -76, 0.6], [ 164, -12, 0.6], [ 138, -12, 0.6]], loopBFill, loopBStroke, sB ? 2.2 : 1.1);
+
+    ctx.save();
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const lbls = [
+      ['VIA A · NORTE', 0, -256, '#5eead4'],
+      ['VIA A · SUL', 0, 256, '#5eead4'],
+      ['VIA B · OESTE', -230, 0, '#93c5fd'],
+      ['VIA B · LESTE', 230, 0, '#93c5fd']
+    ];
+    for (const [txt, lx, ly, col] of lbls) {
+      const p = project(lx, ly, 1);
+      ctx.fillStyle = 'rgba(7, 14, 24, 0.72)';
+      ctx.fillRect(p.sx - 44, p.sy - 10, 88, 16);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, p.sx, p.sy + 2);
+    }
+    ctx.restore();
+  }
+
+  function drawBuilding(b, night) {
+    const topC = night ? b.ntop : b.top;
+    const leftC = night ? b.nleft : b.left;
+    const rightC = night ? b.nright : b.right;
+    drawBox(b.x, b.y, 5, b.dx, b.dy, b.h, topC, leftC, rightC, 'rgba(0,0,0,0.22)');
+
+    if (cameraMode === 'iso') {
+      const winCol = night ? '#fde68a' : 'rgba(186,230,253,0.45)';
+      const floors = Math.max(2, Math.floor(b.h / 18));
+      for (let f = 0; f < floors; f++) {
+        const wz = 14 + f * 17;
+        if (wz + 8 > b.h + 2) break;
+        for (let wx = b.x + 12; wx < b.x + b.dx - 12; wx += 18) {
+          poly([[wx, b.y + b.dy + 0.3, wz], [wx + 9, b.y + b.dy + 0.3, wz], [wx + 9, b.y + b.dy + 0.3, wz + 8], [wx, b.y + b.dy + 0.3, wz + 8]], winCol);
+        }
+        for (let wy = b.y + 12; wy < b.y + b.dy - 12; wy += 18) {
+          poly([[b.x + b.dx + 0.3, wy, wz], [b.x + b.dx + 0.3, wy + 9, wz], [b.x + b.dx + 0.3, wy + 9, wz + 8], [b.x + b.dx + 0.3, wy, wz + 8]], winCol);
+        }
+      }
+    }
+  }
+
+  function drawTree(tx, ty, night) {
+    const p0 = project(tx, ty, 5);
+    const p1 = project(tx, ty, 20);
+    ctx.strokeStyle = '#5c4033';
+    ctx.lineWidth = Math.max(2, 3.5 * p0.s);
+    ctx.beginPath();
+    ctx.moveTo(p0.sx, p0.sy);
+    ctx.lineTo(p1.sx, p1.sy);
+    ctx.stroke();
+
+    const r = 13 * p0.s;
+    ctx.fillStyle = night ? '#154231' : '#228b5b';
+    ctx.beginPath();
+    ctx.arc(p1.sx, p1.sy - r * 0.35, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = night ? '#1c5640' : '#34b378';
+    ctx.beginPath();
+    ctx.arc(p1.sx - r * 0.25, p1.sy - r * 0.6, r * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawStreetLamp(lx, ly, night) {
+    const base = project(lx, ly, 5);
+    const top = project(lx, ly, 42);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = Math.max(1.5, 2.5 * base.s);
+    ctx.beginPath();
+    ctx.moveTo(base.sx, base.sy);
+    ctx.lineTo(top.sx, top.sy);
+    ctx.stroke();
+
+    if (night) {
+      const grad = ctx.createRadialGradient(top.sx, top.sy, 1, top.sx, top.sy, 44 * base.s);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.88)');
+      grad.addColorStop(0.45, 'rgba(254, 240, 138, 0.24)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(top.sx, top.sy, 44 * base.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = night ? '#fef08a' : '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(top.sx, top.sy, Math.max(2, 3.2 * base.s), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawTrafficPole(pObj) {
+    const { x, y, group, isPed, cwCode } = pObj;
+    const base = project(x, y, 5);
+    const h = isPed ? 28 : 44;
+    const top = project(x, y, h);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = Math.max(1.8, 2.8 * base.s);
+    ctx.beginPath();
+    ctx.moveTo(base.sx, base.sy);
+    ctx.lineTo(top.sx, top.sy);
+    ctx.stroke();
+
+    const s = base.s;
+    const bw = (isPed ? 12 : 14) * s;
+    const bh = (isPed ? 22 : 34) * s;
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(top.sx - bw / 2, top.sy - bh / 2, bw, bh, 3 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    const r = (isPed ? 3.2 : 3.6) * s;
+    if (isPed) {
+      const cwState = evalCrosswalkState(plc, cwCode);
+      drawBulb(top.sx, top.sy - bh * 0.23, r, cwState.red ? '#ff4d5a' : '#4a1f26', cwState.red);
+      drawBulb(top.sx, top.sy + bh * 0.23, r, cwState.green ? '#34d399' : '#183d30', cwState.green);
+
+      if (cwState.green) {
+        const wavePhase = (simTime * 3.2) % 1;
+        for (let w = 0; w < 2; w++) {
+          const wp = (wavePhase + w * 0.5) % 1;
+          ctx.save();
+          ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - wp) * 0.82})`;
+          ctx.lineWidth = Math.max(1.2, 2 * s);
+          ctx.beginPath();
+          ctx.arc(top.sx, top.sy, (10 + wp * 14) * s, -0.65, 0.65);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    } else {
+      const rOn = !!plc.get('Vermelho_' + group);
+      const yOn = !!plc.get('Amarelo_' + group);
+      const gOn = !!plc.get('Verde_' + group);
+      drawBulb(top.sx, top.sy - bh * 0.30, r, rOn ? '#ff4d5a' : '#4a1f26', rOn);
+      drawBulb(top.sx, top.sy,             r, yOn ? '#fbbf24' : '#4a3d1a', yOn);
+      drawBulb(top.sx, top.sy + bh * 0.30, r, gOn ? '#34d399' : '#183d30', gOn);
+    }
+  }
+
+  function drawBulb(cx, cy, r, color, glow) {
+    if (glow) {
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function shade(hex, amt) {
+    let n = parseInt(hex.slice(1), 16);
+    let r = Math.min(255, Math.max(0, (n >> 16) + amt));
+    let g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amt));
+    let b = Math.min(255, Math.max(0, (n & 255) + amt));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function drawCar3D(c, night) {
+    const cx = c.axis === 'A' ? c.lane : c.pos * c.dir;
+    const cy = c.axis === 'A' ? c.pos * c.dir : c.lane;
+    const dx = c.axis === 'A' ? c.wid : c.len;
+    const dy = c.axis === 'A' ? c.len : c.wid;
+    const x0 = cx - dx / 2, y0 = cy - dy / 2;
+
+    poly([[x0 + 2, y0 + 2, 0.6], [x0 + dx + 3, y0 + 2, 0.6], [x0 + dx + 3, y0 + dy + 3, 0.6], [x0 + 2, y0 + dy + 3, 0.6]], 'rgba(0,0,0,0.32)');
+    drawBox(x0, y0, 2, dx, dy, 7, c.color, shade(c.color, -24), shade(c.color, -38), 'rgba(0,0,0,0.35)');
+
+    const cabX = c.axis === 'A' ? x0 + 2 : x0 + 7;
+    const cabY = c.axis === 'A' ? y0 + 7 : y0 + 2;
+    const cabDx = c.axis === 'A' ? dx - 4 : dx - 14;
+    const cabDy = c.axis === 'A' ? dy - 14 : dy - 4;
+    drawBox(cabX, cabY, 9, cabDx, cabDy, 5.5, shade(c.color, 18), '#1e293b', '#0f172a', 'rgba(0,0,0,0.3)');
+
+    if (night) {
+      const fx = c.axis === 'A' ? cx : (c.dir === 1 ? x0 + dx + 14 : x0 - 14);
+      const fy = c.axis === 'A' ? (c.dir === 1 ? y0 + dy + 14 : y0 - 14) : cy;
+      const p = project(fx, fy, 4);
+      const g = ctx.createRadialGradient(p.sx, p.sy, 1, p.sx, p.sy, 18 * p.s);
+      g.addColorStop(0, 'rgba(254, 249, 195, 0.68)');
+      g.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, 18 * p.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (c.braking) {
+      const bx = c.axis === 'A' ? cx : (c.dir === 1 ? x0 : x0 + dx);
+      const by = c.axis === 'A' ? (c.dir === 1 ? y0 : y0 + dy) : cy;
+      const p = project(bx, by, 6);
+      drawBulb(p.sx, p.sy, Math.max(1.8, 2.5 * p.s), '#ff3b4e', true);
+    }
+  }
+
+  function drawPedestrian3D(p) {
+    const pos = getPedWorldPos(p);
+    const zBase = p.state === 'wait' ? 5.2 : 0.8;
+    const pr = project(pos.x, pos.y, zBase);
+    const s = pr.s;
+    const walk = p.state === 'crossing' ? Math.sin(p.walkCycle * 11) : 0;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(pr.sx, pr.sy, 4.0 * s, 2.2 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = p.bottom;
+    ctx.lineWidth = Math.max(1.5, 2.1 * s);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pr.sx - 1.5 * s, pr.sy - 5.5 * s);
+    ctx.lineTo(pr.sx - (1.7 + walk * 2.1) * s, pr.sy - 0.5 * s);
+    ctx.moveTo(pr.sx + 1.5 * s, pr.sy - 5.5 * s);
+    ctx.lineTo(pr.sx + (1.7 - walk * 2.1) * s, pr.sy - 0.5 * s);
+    ctx.stroke();
+
+    ctx.strokeStyle = p.top;
+    ctx.lineWidth = Math.max(1.3, 1.8 * s);
+    ctx.beginPath();
+    ctx.moveTo(pr.sx - 3.2 * s, pr.sy - 12 * s);
+    ctx.lineTo(pr.sx - (3.5 - walk * 1.8) * s, pr.sy - 7 * s);
+    ctx.moveTo(pr.sx + 3.2 * s, pr.sy - 12 * s);
+    ctx.lineTo(pr.sx + (3.5 + walk * 1.8) * s, pr.sy - 7 * s);
+    ctx.stroke();
+
+    ctx.fillStyle = p.top;
+    if (p.outfit === 'dress') {
+      ctx.beginPath();
+      ctx.moveTo(pr.sx - 3.0 * s, pr.sy - 12.5 * s);
+      ctx.lineTo(pr.sx + 3.0 * s, pr.sy - 12.5 * s);
+      ctx.lineTo(pr.sx + 4.5 * s, pr.sy - 4.5 * s);
+      ctx.lineTo(pr.sx - 4.5 * s, pr.sy - 4.5 * s);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(pr.sx - 3.2 * s, pr.sy - 13 * s, 6.4 * s, 7.5 * s, 2 * s);
+      ctx.fill();
+      if (p.outfit === 'skirt') {
+        ctx.fillStyle = p.bottom;
+        ctx.beginPath();
+        ctx.moveTo(pr.sx - 3.2 * s, pr.sy - 6 * s);
+        ctx.lineTo(pr.sx + 3.2 * s, pr.sy - 6 * s);
+        ctx.lineTo(pr.sx + 4.4 * s, pr.sy - 3.5 * s);
+        ctx.lineTo(pr.sx - 4.4 * s, pr.sy - 3.5 * s);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    const hy = pr.sy - 15.8 * s;
+    const hr = 3.0 * s;
+    ctx.fillStyle = p.skin;
+    ctx.beginPath();
+    ctx.arc(pr.sx, hy, hr, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = p.hairColor;
+    if (p.hairStyle === 'afro') {
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - 0.8 * s, hr * 1.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.skin;
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy + 0.5 * s, hr * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.hairStyle === 'bun') {
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - hr * 0.35, hr * 1.02, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - hr * 1.25, hr * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.hairStyle === 'long') {
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - 0.4 * s, hr * 1.06, Math.PI * 0.9, Math.PI * 2.1);
+      ctx.fill();
+      ctx.fillRect(pr.sx - hr * 1.08, hy - 0.3 * s, hr * 0.46, hr * 1.6);
+      ctx.fillRect(pr.sx + hr * 0.62, hy - 0.3 * s, hr * 0.46, hr * 1.6);
+    } else {
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - 0.4 * s, hr * 1.02, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.hat === 'cap') {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - hr * 0.5, hr * 1.05, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(pr.sx - hr * 0.2, hy - hr * 0.75, hr * 1.45, hr * 0.35);
+    } else if (p.hat === 'beanie') {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(pr.sx, hy - hr * 0.4, hr * 1.12, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const BUILDINGS = [
+    { x: -262, y: -262, dx: 96, dy: 96, h: 68, top: '#3b526b', left: '#273a4f', right: '#1d2d3f', ntop: '#202e40', nleft: '#15202e', nright: '#101824' },
+    { x:  166, y: -262, dx: 96, dy: 88, h: 54, top: '#475569', left: '#334155', right: '#1e293b', ntop: '#243042', nleft: '#192332', nright: '#111827' },
+    { x: -262, y:  166, dx: 92, dy: 96, h: 48, top: '#4b5563', left: '#374151', right: '#1f2937', ntop: '#252d3a', nleft: '#1b222e', nright: '#121822' },
+    { x:  166, y:  166, dx: 96, dy: 96, h: 62, top: '#3f5a66', left: '#2c424d', right: '#1f313b', ntop: '#1e303a', nleft: '#15232b', nright: '#0f1a21' }
+  ];
+
+  const TREES = [
+    [-142, -142], [142, -142], [-142, 142], [142, 142],
+    [-220, -142], [220, 142]
+  ];
+
+  const LAMPS = [
+    [-108, -155], [108, 155], [-155, 108], [155, -108]
+  ];
+
+  const POLES = [
+    { x: -106, y: -134, group: 'A', isPed: false, cwCode: null },
+    { x:  106, y:  134, group: 'A', isPed: false, cwCode: null },
+    { x: -134, y:  106, group: 'B', isPed: false, cwCode: null },
+    { x:  134, y: -106, group: 'B', isPed: false, cwCode: null },
+    { x: -104, y: -104, group: 'P', isPed: true,  cwCode: 'N' },
+    { x:  104, y: -104, group: 'P', isPed: true,  cwCode: 'E' },
+    { x: -104, y:  104, group: 'P', isPed: true,  cwCode: 'W' },
+    { x:  104, y:  104, group: 'P', isPed: true,  cwCode: 'S' }
+  ];
+
+  function drawScene() {
+    if (!plc) return;
+    const night = !!plc.get('Modo_Noturno');
+    drawRoadBase(night);
+
+    const items = [];
+    for (const b of BUILDINGS) {
+      items.push({ depth: (b.x + b.dx / 2) + (b.y + b.dy / 2), draw: () => drawBuilding(b, night) });
+    }
+    for (const [tx, ty] of TREES) {
+      items.push({ depth: tx + ty, draw: () => drawTree(tx, ty, night) });
+    }
+    for (const [lx, ly] of LAMPS) {
+      items.push({ depth: lx + ly, draw: () => drawStreetLamp(lx, ly, night) });
+    }
+    for (const p of POLES) {
+      items.push({ depth: p.x + p.y + 4, draw: () => drawTrafficPole(p) });
+    }
+    for (const c of cars) {
+      const cx = c.axis === 'A' ? c.lane : c.pos * c.dir;
+      const cy = c.axis === 'A' ? c.pos * c.dir : c.lane;
+      items.push({ depth: cx + cy + 2, draw: () => drawCar3D(c, night) });
+    }
+    for (const ped of pedestrians) {
+      const pos = getPedWorldPos(ped);
+      items.push({ depth: pos.x + pos.y + 3, draw: () => drawPedestrian3D(ped) });
+    }
+
+    items.sort((a, b) => a.depth - b.depth);
+    for (const it of items) it.draw();
+  }
+
+  /* =========================================================================
+     6. SIMULAÇÃO, FÍSICA DE TRÁFEGO E 20 PEDESTRES
+     ========================================================================= */
+  function currentPhase() {
+    return PHASE_VARS.find(n => plc.get(n)) || '';
+  }
+
+  function logEvent(msg) {
+    const d = document.createElement('div');
+    d.textContent = `${simTime.toFixed(1).padStart(6)} s · ${msg}`;
+    const log = $('log');
+    log.prepend(d);
+    while (log.children.length > 80) log.lastChild.remove();
+  }
+
+  function pulseVar(name) {
+    plc.set(name, true);
+    pulses[name] = simTime + 0.12;
+  }
+
+  function updateCars(dt) {
+    const stopLine = -148;
+    for (const c of cars) {
+      const green = !!plc.get('Verde_' + c.axis);
+      let minGap = Infinity;
+      let crossBusy = false;
+
+      for (const o of cars) {
+        if (o === c) continue;
+        if (o.axis === c.axis && o.lane === c.lane && o.dir === c.dir && o.pos > c.pos) {
+          minGap = Math.min(minGap, o.pos - c.pos - 46);
+        } else if (o.axis !== c.axis && o.pos > -128 && o.pos < 118) {
+          crossBusy = true;
+        }
+      }
+
+      const distStop = stopLine - c.pos;
+      const beforeLine = distStop > -4;
+      const inIntersection = c.pos >= -144 && c.pos <= 118;
+
+      const mustStop = beforeLine && (!green || crossBusy);
+      let targetSpeed = (!green && inIntersection) ? 118 : 88;
+
+      if (mustStop && distStop < 95) {
+        targetSpeed = Math.min(targetSpeed, Math.max(0, distStop * 1.6));
+      }
+      if (minGap < 70) {
+        targetSpeed = Math.min(targetSpeed, Math.max(0, minGap * 1.6));
+      }
+
+      c.braking = targetSpeed < 12 && beforeLine;
+      c.speed += (targetSpeed - c.speed) * Math.min(1, dt * 7);
+      if (c.speed < 0.5) c.speed = 0;
+      c.pos += c.speed * dt;
+      if (c.pos > 310) c.pos = -310;
+    }
+  }
+
+  function updatePedestrians(dt) {
+    for (const p of pedestrians) {
+      const cwState = evalCrosswalkState(plc, p.cw);
+
+      if (cwState.source === 'stop' && p.state === 'wait') {
+        p.crossedThisWindow = false;
+      }
+
+      if (p.state === 'wait' && !p.crossedThisWindow) {
+        if ((p.crossMode === 'green' || p.crossMode === 'late') && cwState.green && cwState.elapsed >= p.delay) {
+          p.state = 'crossing';
+          p.progress = 0;
+          p.crossedThisWindow = true;
+        } else if (p.crossMode === 'pisca' && cwState.blinking && cwState.elapsed >= p.delay) {
+          p.state = 'crossing';
+          p.progress = 0;
+          p.crossedThisWindow = true;
+        }
+      }
+
+      if (p.state === 'crossing') {
+        let rate = p.pace;
+        let stepAnim = 1.0;
+        if (cwState.blinking) {
+          rate = Math.max(0.25, p.pace * 2.15);
+          stepAnim = 2.0;
+        } else if (cwState.source === 'stop') {
+          rate = 0.38;
+          stepAnim = 2.4;
+        }
+        p.progress += rate * dt;
+        p.walkCycle += stepAnim * dt;
+        if (p.progress >= 1) {
+          p.progress = 0;
+          p.state = 'wait';
+          p.dir *= -1;
+        }
+      }
+    }
+  }
+
+  function checkSafety() {
+    const A = !!plc.get('Verde_A'), B = !!plc.get('Verde_B');
+    const yA = !!plc.get('Amarelo_A'), yB = !!plc.get('Amarelo_B');
+    const badAB = A && B;
+    const cwN = evalCrosswalkState(plc, 'N');
+    const cwS = evalCrosswalkState(plc, 'S');
+    const cwE = evalCrosswalkState(plc, 'E');
+    const cwW = evalCrosswalkState(plc, 'W');
+    const badPed = ((cwN.green || cwN.blinking || cwS.green || cwS.blinking) && (A || yA))
+      || ((cwE.green || cwE.blinking || cwW.green || cwW.blinking) && (B || yB));
+    const activePhases = PHASE_VARS.filter(n => plc.get(n)).length;
+    const badSingle = activePhases > 1;
+    if (badAB || badPed || badSingle) conflictCounter++;
+    return { badAB, badPed, badSingle };
+  }
+
+  function tick() {
+    simTime += 0.02;
+    for (const n in pulses) {
+      if (simTime >= pulses[n]) {
+        plc.set(n, false);
+        delete pulses[n];
+      }
+    }
+
+    plc.scan(20);
+    checkSafety();
+
+    if (isBuzzerCurrentlyActive() && simTime - lastBeepTime >= 0.7) {
+      lastBeepTime = simTime;
+      playBuzzerBeep();
+    }
+
+    const f = currentPhase();
+    if (f !== previousPhase) {
+      // Ao entrar no amarelo da via que estava verde, conclui e limpa o pedido reduzido de 15 s
+      if ((previousPhase === 'Fase_Verde_A' || previousPhase === 'Fase_verde_B') && plc.getPedShortGreen()) {
+        plc.set('Pedido_Pedestre', false);
+        plc.setPedShortGreen(false);
+        logEvent('Prioridade pedestre atendida: verde da via voltou para 20 s.');
+      }
+
+      if (f === 'Fase_Verde_A') {
+        if (cycleStart !== null) {
+          lastCycle = simTime - cycleStart;
+          completedCycles++;
+          logEvent(`Ciclo concluído: ${lastCycle.toFixed(1)} s`);
+        }
+        cycleStart = simTime;
+      }
+      if (!f) cycleStart = null;
+      logEvent(f ? phases[f][0] : 'Parado · todos vermelhos');
+      previousPhase = f;
+    }
+
+    updateCars(0.02);
+    updatePedestrians(0.02);
+  }
+
+  /* =========================================================================
+     7. RENDERIZAÇÃO DO PAINEL LADDER (95 REDES + TON COM BARRA + CLICÁVEL)
+     ========================================================================= */
+  const ranges = {
+    timers: [1, 16], inputs: [17, 25], extend: [26, 35],
+    transition: [36, 57], memory: [58, 67], stop: [68, 85], outputs: [86, 95]
+  };
+  const CLICKABLE_VARS = new Set(['Sensor_Via_A', 'Sensor_Via_B', 'Botao_Pedestre', 'Sensor_IR_Pedestre', 'LDR_Escuro']);
+
+  function groupName(n) {
+    if (n <= 16) return 'Temporização';
+    if (n <= 25) return 'Entradas/Partida';
+    if (n <= 35) return 'Extensão';
+    if (n <= 57) return 'Transição';
+    if (n <= 67) return 'Memória/Pisca';
+    if (n <= 85) return 'Stop/Reset';
+    return 'Saídas/Segurança';
+  }
+
+  function rungText(r) {
+    return r.map(e => {
+      const vid = Array.isArray(e.variableId) ? e.variableId[0] : e.variableId;
+      return `${e.type.toUpperCase()} ${plc.name(vid)}${e.type === 'ton' ? ' (PRE ' + plc.values[plc.timers[vid].PRE] + ' s)' : ''}`;
+    }).join('  →  ');
+  }
+
+  function elSvg(tag, attr, parent) {
+    const n = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attr)) n.setAttribute(k, v);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function triggerFromLadder(varName) {
+    if (varName === 'Sensor_Via_A') {
+      $('sensorA').checked = !$('sensorA').checked;
+      $('sensorA').onchange();
+    } else if (varName === 'Sensor_Via_B') {
+      $('sensorB').checked = !$('sensorB').checked;
+      $('sensorB').onchange();
+    } else if (varName === 'LDR_Escuro') {
+      $('ldr').checked = !$('ldr').checked;
+      $('ldr').onchange();
+    } else if (varName === 'Botao_Pedestre') {
+      $('ped').onclick();
+    } else if (varName === 'Sensor_IR_Pedestre') {
+      $('ir').onclick();
+    }
+    showToast(`Entrada acionada pelo Ladder: ${varName}`);
+  }
+
+  function isRungInFocus(i, r) {
+    const f = currentPhase();
+    const states = plc.activity[i] || [];
+    const outOn = states.length > 0 && !!states[states.length - 1];
+    if (outOn) return true;
+    if (f && r.some(e => plc.name(Array.isArray(e.variableId) ? e.variableId[0] : e.variableId) === f)) return true;
+    return false;
+  }
+
+  function renderRungs() {
+    const q = $('search').value.trim().toLowerCase();
+    const filter = $('rungFilter').value;
+    const range = ranges[filter] || [1, 95];
+    const box = $('rungs');
+    box.replaceChildren();
+    visibleRungs = [];
+
+    plc.rungs.forEach((r, i) => {
+      const num = i + 1;
+      if (num < range[0] || num > range[1]) return;
+      if (q && !(`${num} ${rungText(r)}`).toLowerCase().includes(q)) return;
+
+      const states = plc.activity[i] || [];
+      const energized = states.length > 0 && !!states[states.length - 1];
+      if (ladderMode === 'energized' && !energized) return;
+      if (ladderMode === 'focus' && !isRungInFocus(i, r)) return;
+
+      const card = document.createElement('article');
+      card.className = 'rung-card' + (energized ? ' energized' : '');
+      const head = document.createElement('div');
+      head.className = 'rung-head';
+      head.innerHTML = `<span><b>REDE ${String(num).padStart(3, '0')}</b> · ${groupName(num)}</span><span>${energized ? '● ON' : '○ OFF'}</span>`;
+      card.append(head);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'rung-svg-wrap';
+      const widths = r.map(e => {
+        const vid = Array.isArray(e.variableId) ? e.variableId[0] : e.variableId;
+        return Math.max(e.type === 'ton' ? 166 : 118, plc.name(vid).length * 6.8 + 20);
+      });
+      const total = widths.reduce((a, b) => a + b, 0) + 24;
+      const svg = elSvg('svg', { viewBox: `0 0 ${total} 92`, width: total }, wrap);
+      elSvg('path', { d: 'M8 10V82', class: 'wire on' }, svg);
+
+      let x = 8;
+      const nodes = [];
+      const tonBars = [];
+
+      r.forEach((e, j) => {
+        const w = widths[j], mid = x + w / 2;
+        const vid = Array.isArray(e.variableId) ? e.variableId[0] : e.variableId;
+        const vname = plc.name(vid);
+        const g = elSvg('g', {}, svg);
+        const z = [];
+
+        if (CLICKABLE_VARS.has(vname) && (e.type === 'xic' || e.type === 'xio')) {
+          g.classList.add('clickable-el');
+          elSvg('rect', { x: x + 2, y: 8, width: w - 4, height: 74, rx: 6, fill: 'transparent', class: 'hit' }, g);
+          g.addEventListener('click', () => triggerFromLadder(vname));
+        }
+
+        const lbl = elSvg('text', { x: mid, y: 18, 'text-anchor': 'middle', class: 'rtxt' }, g);
+        lbl.textContent = vname;
+        z.push(lbl);
+
+        const addWire = (d) => { const p = elSvg('path', { d, class: 'wire' }, g); z.push(p); };
+
+        if (e.type === 'ton') {
+          addWire(`M${x} 50H${mid - 58} M${mid + 58} 50H${x + w}`);
+          const rect = elSvg('rect', { x: mid - 58, y: 26, width: 116, height: 52, rx: 5, class: 'sym' }, g);
+          z.push(rect);
+          const t1 = elSvg('text', { x: mid - 50, y: 40, class: 'rtxt' }, g);
+          t1.textContent = 'TON';
+          const tInfo = elSvg('text', { x: mid - 50, y: 54, class: 'rtxt' }, g);
+          tInfo.textContent = `PT ${plc.values[plc.timers[vid].PRE]}s`;
+          elSvg('rect', { x: mid - 50, y: 62, width: 78, height: 7, rx: 3, fill: '#1e334d' }, g);
+          const bar = elSvg('rect', { x: mid - 50, y: 62, width: 0, height: 7, rx: 3, fill: '#38bdf8' }, g);
+          const qLed = elSvg('circle', { cx: mid + 44, cy: 65, r: 5, fill: '#1e334d', stroke: '#64748b' }, g);
+          tonBars.push({ vid, bar, qLed, tInfo });
+        } else if (e.type === 'xic' || e.type === 'xio') {
+          addWire(`M${x} 50H${mid - 9} M${mid + 9} 50H${x + w} M${mid - 9} 38V62 M${mid + 9} 38V62` + (e.type === 'xio' ? ` M${mid - 13} 64L${mid + 13} 36` : ''));
+        } else {
+          addWire(`M${x} 50H${mid - 17} M${mid + 17} 50H${x + w} M${mid - 9} 37Q${mid - 25} 50 ${mid - 9} 63 M${mid + 9} 37Q${mid + 25} 50 ${mid + 9} 63`);
+          const c = elSvg('text', { x: mid, y: 54, 'text-anchor': 'middle', class: 'rtxt' }, g);
+          c.textContent = e.type === 'otl' ? 'S' : e.type === 'otu' ? 'R' : '';
+          z.push(c);
+        }
+
+        nodes.push(z);
+        x += w;
+      });
+
+      elSvg('path', { d: `M${x} 10V82`, class: 'wire' }, svg);
+      card.append(wrap);
+      box.append(card);
+      visibleRungs.push({ i, card, headStatus: head.lastChild, nodes, tonBars });
+    });
+
+    $('rungCount').textContent = `${visibleRungs.length} de 95 redes exibidas (${ladderMode === 'focus' ? 'Modo Foco' : ladderMode === 'energized' ? 'Energizadas' : 'Todas'})`;
+    updateLadderLive();
+  }
+
+  function updateLadderLive() {
+    for (const r of visibleRungs) {
+      const states = plc.activity[r.i] || [];
+      const energized = states.length > 0 && !!states[states.length - 1];
+      r.card.classList.toggle('energized', energized);
+      r.headStatus.textContent = energized ? '● ON' : '○ OFF';
+      r.nodes.forEach((z, j) => {
+        const on = !!states[j];
+        z.forEach(el => el.classList.toggle('on', on));
+      });
+      for (const tb of r.tonBars) {
+        const t = plc.timers[tb.vid];
+        const pre = plc.values[t.PRE] || 1;
+        const acc = plc.values[t.ACC] || 0;
+        const q = !!plc.values[t.Q];
+        tb.bar.setAttribute('width', (78 * Math.min(1, acc / pre)).toFixed(1));
+        tb.bar.setAttribute('fill', q ? '#34d399' : '#38bdf8');
+        tb.qLed.setAttribute('fill', q ? '#34d399' : '#1e334d');
+        tb.tInfo.textContent = `${acc.toFixed(1)} / ${pre}s`;
+      }
+    }
+  }
+
+  /* =========================================================================
+     8. TABELA DE TIMERS E ATUALIZAÇÃO DE UI
+     ========================================================================= */
+  const timerRows = {};
+  for (const [id, t] of Object.entries(source.variables).filter(([, v]) => v.type === 'timer')) {
+    const preVar = source.variables[t.children[4]];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${t.name}</td><td class="num">${preVar ? preVar.value : 0}</td><td class="num">0.0</td><td>OFF</td>`;
+    $('timertable').append(tr);
+    timerRows[id] = tr;
+  }
+
+  let lastFocusKey = '';
+  function syncNightControls(night) {
+    $('ldr').checked = night;
+    const mb = $('modeBadge');
+    mb.textContent = night ? 'MODO NOITE (LUZES ON)' : 'MODO DIURNO';
+    mb.className = 'pill' + (night ? ' night' : '');
+
+    const nb = $('nightToggle');
+    nb.textContent = night ? '☀️ Modo Dia' : '🌙 Modo Noite';
+    nb.classList.toggle('night-active', night);
+  }
+
+  function renderUI() {
+    if (!plc) return;
+    const f = currentPhase();
+    const info = phases[f];
+    const shortGreen = plc.getPedShortGreen();
+
+    $('phaseName').textContent = info
+      ? (shortGreen && (f === 'Fase_Verde_A' || f === 'Fase_verde_B') ? `${info[0]} (15 s · Pedestre)` : info[0])
+      : 'Aguardando Start';
+    $('phaseExplain').textContent = info
+      ? (shortGreen && (f === 'Fase_Verde_A' || f === 'Fase_verde_B')
+          ? 'Botão de pedestre acionado: tempo de verde dos carros reduzido de 20 s para 15 s.'
+          : info[2])
+      : 'Em repouso. Pressione Start para alternar Via A e Via B.';
+    $('clockBadge').textContent = `t = ${simTime.toFixed(1)} s`;
+
+    const rb = $('runBadge');
+    rb.textContent = paused ? 'PAUSADO' : f ? 'EM OPERAÇÃO' : 'EM REPOUSO';
+    rb.className = 'pill ' + (paused ? '' : f ? 'run' : 'stop');
+
+    const ptb = $('pedTimerBadge');
+    if (shortGreen) {
+      ptb.style.display = 'inline-block';
+      ptb.className = 'pill warn';
+      ptb.textContent = 'BOTÃO PED: VERDE 15s';
+    } else {
+      ptb.style.display = 'none';
+    }
+
+    const night = !!plc.get('Modo_Noturno');
+    syncNightControls(night);
+
+    const buzActive = isBuzzerCurrentlyActive();
+    const bb = $('buzzerBadge');
+    bb.textContent = buzActive ? (soundOn ? '🔊 BUZZER: ON' : 'BUZZER: ON') : 'BUZZER: OFF';
+    bb.className = 'pill' + (buzActive ? ' buzzer-on' : '');
+
+    const stBtn = $('soundToggle');
+    stBtn.textContent = soundOn ? '🔊 Áudio ON' : '🔇 Áudio OFF';
+    stBtn.classList.toggle('active', soundOn);
+    $('soundCheck').checked = soundOn;
+
+    let dur = 0, elapsed = 0;
+    if (info) {
+      let tName = info[1];
+      if (f === 'Fase_Verde_A' || f === 'Fase_verde_B') {
+        const a = f === 'Fase_Verde_A' ? 'A' : 'B';
+        if (!shortGreen) {
+          if (plc.get('Ext_' + a + '_30')) tName += '_30';
+          else if (plc.get('Ext_' + a + '_25')) tName += '_25';
+        }
+      }
+      const t = plc.timers[plc.byName[tName]];
+      dur = shortGreen && (f === 'Fase_Verde_A' || f === 'Fase_verde_B') ? 15 : plc.values[t.PRE];
+      elapsed = Math.min(dur, plc.values[t.ACC]);
+    }
+    const remEl = $('remaining');
+    remEl.textContent = info ? `${Math.max(0, dur - elapsed).toFixed(1)} s` : '—';
+    remEl.classList.toggle('reduced', shortGreen && (f === 'Fase_Verde_A' || f === 'Fase_verde_B'));
+    $('progress').style.width = `${dur ? (elapsed / dur) * 100 : 0}%`;
+
+    const sigStatus = (a) => plc.get('Verde_' + a) ? ['Verde', '#34d399'] : plc.get('Amarelo_' + a) ? ['Amarelo', '#fbbf24'] : ['Vermelho', '#f87171'];
+    const cwN = evalCrosswalkState(plc, 'N');
+    const cwE = evalCrosswalkState(plc, 'E');
+
+    let pedSt = ['Vermelho', '#f87171'];
+    if (cwE.green) pedSt = ['L/O Verde', '#34d399'];
+    else if (cwE.blinking) pedSt = ['L/O Pisca', cwE.red ? '#f87171' : '#475569'];
+    else if (cwN.green) pedSt = ['N/S Verde', '#34d399'];
+    else if (cwN.blinking) pedSt = ['N/S Pisca', cwN.red ? '#f87171' : '#475569'];
+
+    $('signals').innerHTML = [['Via A', sigStatus('A')], ['Via B', sigStatus('B')], ['Pedestres', pedSt]]
+      .map(([n, [s, c]]) => `<div class="sig-box">${n}<strong><i class="dot" style="background:${c}"></i>${s}</strong></div>`).join('');
+
+    $('pedStatus').textContent = shortGreen ? 'Pedido: ATIVO (15 s)' : 'Pedido: OFF (20 s)';
+    $('ped').classList.toggle('ped-active', shortGreen);
+
+    const extTxt = shortGreen ? 'bloqueada (pedestre)' : (plc.get('Ext_A_30') || plc.get('Ext_B_30') ? '30 s' : (plc.get('Ext_A_25') || plc.get('Ext_B_25') ? '25 s' : 'nenhuma'));
+    $('buzzerStatus').textContent = `Buzzer: ${buzActive ? 'ON' : 'OFF'} · Verde via: ${shortGreen ? '15 s' : '20 s'} · Extensão: ${extTxt}`;
+    $('cycleInfo').textContent = `Ciclos: ${completedCycles}` + (lastCycle !== null ? ` (${lastCycle.toFixed(1)} s)` : '');
+    $('conflictCount').textContent = `${conflictCounter} conflitos`;
+
+    const sf = checkSafety();
+    $('invAB').className = 'safe-badge' + (sf.badAB ? ' err' : '');
+    $('invPed').className = 'safe-badge' + (sf.badPed ? ' err' : '');
+    $('invSingle').className = 'safe-badge' + (sf.badSingle ? ' err' : '');
+
+    for (const [id, tr] of Object.entries(timerRows)) {
+      const t = plc.timers[id];
+      tr.cells[1].textContent = plc.values[t.PRE];
+      tr.cells[2].textContent = plc.values[t.ACC].toFixed(1);
+      tr.cells[3].textContent = plc.values[t.Q] ? 'ON' : 'OFF';
+      tr.cells[3].style.color = plc.values[t.Q] ? '#34d399' : '';
+    }
+
+    if (ladderMode === 'focus' || ladderMode === 'energized') {
+      const key = `${f}|${shortGreen}|${buzActive}|${!!plc.get('Sensor_Via_A')}|${!!plc.get('Sensor_Via_B')}|${night}`;
+      if (key !== lastFocusKey) {
+        lastFocusKey = key;
+        renderRungs();
+      } else {
+        updateLadderLive();
+      }
+    } else {
+      updateLadderLive();
+    }
+  }
+
+  /* =========================================================================
+     9. RESET E CONTROLES INTERATIVOS
+     ========================================================================= */
+  function resetSim() {
+    plc = makePLC(source);
+    plc.scan(0);
+    paused = false;
+    simTime = 0;
+    accumulator = 0;
+    previousPhase = '';
+    cycleStart = null;
+    lastCycle = null;
+    completedCycles = 0;
+    pulses = {};
+    conflictCounter = 0;
+    lastBeepTime = -1;
+    initCars();
+    initPedestrians();
+    ['sensorA', 'sensorB', 'ldr'].forEach(id => { $(id).checked = false; });
+    $('pause').textContent = '⏸ Pausar';
+    $('log').replaceChildren();
+    logEvent('CLP em repouso: pressione Start para alternar Via A e Via B.');
+    renderRungs();
+    renderUI();
+    drawScene();
+  }
+
+  $('start').onclick = () => {
+    paused = false;
+    $('pause').textContent = '⏸ Pausar';
+    plc.set('Stop Button', false);
+    pulseVar('Start Button');
+    logEvent('Pulso de Start');
+  };
+  $('stop').onclick = () => {
+    paused = false;
+    $('pause').textContent = '⏸ Pausar';
+    pulses = {};
+    plc.set('Stop Button', true);
+    plc.forceSafeStopState();
+    previousPhase = '';
+    cycleStart = null;
+    logEvent('Stop acionado: fases zeradas, sistema em repouso.');
+    renderRungs();
+    renderUI();
+    drawScene();
+  };
+  $('pause').onclick = () => {
+    paused = !paused;
+    $('pause').textContent = paused ? '▶ Continuar' : '⏸ Pausar';
+    renderUI();
+  };
+  $('reset').onclick = resetSim;
+
+  for (const [id, vName] of [['sensorA', 'Sensor_Via_A'], ['sensorB', 'Sensor_Via_B'], ['ldr', 'LDR_Escuro']]) {
+    $(id).onchange = () => {
+      delete pulses[vName];
+      plc.set(vName, $(id).checked);
+      logEvent(`${vName} → ${$(id).checked ? 'ON' : 'OFF'}`);
+      renderUI();
+    };
+  }
+
+  $('nightToggle').onclick = () => {
+    const nextNight = !plc.get('Modo_Noturno');
+    delete pulses['LDR_Escuro'];
+    plc.set('LDR_Escuro', nextNight);
+    $('ldr').checked = nextNight;
+    logEvent(`Iluminação da cidade → ${nextNight ? 'Modo Noite (luzes acesas)' : 'Modo Diurno'}`);
+    showToast(nextNight ? 'Modo Noite ativado: postes, janelas e faróis acesos.' : 'Modo Diurno ativado.');
+    renderUI();
+  };
+
+  function toggleSound(nextVal) {
+    soundOn = typeof nextVal === 'boolean' ? nextVal : !soundOn;
+    if (soundOn && !audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    }
+    logEvent(`Áudio do buzzer → ${soundOn ? 'ON' : 'OFF'}`);
+    showToast(soundOn ? 'Áudio do buzzer ativado.' : 'Áudio do buzzer desligado.');
+    renderUI();
+  }
+
+  $('soundToggle').onclick = () => toggleSound();
+  $('soundCheck').onchange = () => toggleSound($('soundCheck').checked);
+
+  function activatePedestrianPriority(sourceLabel) {
+    pulseVar('Botao_Pedestre');
+    plc.set('Pedido_Pedestre', true);
+    plc.setPedShortGreen(true);
+    logEvent(`${sourceLabel}: tempo de verde dos carros reduzido de 20 s para 15 s!`);
+    showToast('Botão de pedestre: verde da via reduzido de 20 s para 15 s.');
+    renderUI();
+  }
+
+  $('ped').onclick = () => activatePedestrianPriority('Botão de pedestre acionado');
+  $('ir').onclick = () => {
+    pulseVar('Sensor_IR_Pedestre');
+    activatePedestrianPriority('Sensor IR de pedestre acionado');
+  };
+
+  $('camToggle').onclick = () => {
+    cameraMode = cameraMode === 'iso' ? '2d' : 'iso';
+    $('camToggle').textContent = cameraMode === 'iso' ? 'Vista 2D Superior' : 'Vista 3D Isométrica';
+    drawScene();
+  };
+
+  $('fullscreen').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (e) {
+      showToast('Use F11 no navegador para alternar tela cheia.');
+    }
+  };
+
+  $('ladderModeTabs').querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      ladderMode = btn.dataset.mode;
+      $('ladderModeTabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      renderRungs();
+    };
+  });
+  $('rungFilter').onchange = renderRungs;
+  $('search').oninput = renderRungs;
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+    ta.remove();
+    return copied;
+  }
+
+  $('copyCode').onclick = async () => {
+    const text = plc.rungs.map((r, i) => `${String(i + 1).padStart(2, '0')}. ${rungText(r)}`).join('\n');
+    let ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (_) {
+        ok = fallbackCopy(text);
+      }
+    } else {
+      ok = fallbackCopy(text);
+    }
+    showToast(ok ? 'Lista das 95 redes Ladder copiada.' : 'Não foi possível copiar automaticamente neste ambiente.');
+  };
+
+  $('sourceDownload').onclick = () => {
+    const bytes = Uint8Array.from(atob(sourceB64), c => c.charCodeAt(0));
+    const u = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' })), a = document.createElement('a');
+    a.href = u;
+    a.download = 'Semaforo_Inteligente_USJT_PRE_Corrigido.plcfiddle';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    showToast('Download do arquivo .plcfiddle iniciado.');
+  };
+
+  /* =========================================================================
+     10. BATERIA DE VALIDAÇÃO AUTOMATIZADA (12/12 TESTES REAIS NO MOTOR)
+     ========================================================================= */
+  function hasConflict(p) {
+    const A = p.get('Verde_A'), B = p.get('Verde_B');
+    return (A && B) || (A && p.get('Amarelo_A')) || (B && p.get('Amarelo_B'));
+  }
+
+  function runCycleTest(a, b) {
+    const p = makePLC(source);
+    p.set('Sensor_Via_A', a);
+    p.set('Sensor_Via_B', b);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    let left = false, conflict = false, bothRedScans = 0;
+    for (let i = 1; i <= 4500; i++) {
+      p.scan(20);
+      if (hasConflict(p)) conflict = true;
+      if (p.get('Vermelho_A') && p.get('Vermelho_B')) bothRedScans++;
+      if (!p.get('Fase_Verde_A')) left = true;
+      else if (left) return { time: i * 0.02, conflict, bothRedScans };
+    }
+    return { time: NaN, conflict, bothRedScans };
+  }
+
+  function runPedestrianShortGreenTest() {
+    const p = makePLC(source);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    // Avança 2 segundos em Fase_Verde_A e aperta o botão de pedestre
+    for (let i = 0; i < 100; i++) p.scan(20);
+    p.set('Botao_Pedestre', true);
+    p.set('Pedido_Pedestre', true);
+    p.setPedShortGreen(true);
+    p.scan(20);
+    p.set('Botao_Pedestre', false);
+
+    let greenScans = 100;
+    for (let i = 101; i <= 1500; i++) {
+      p.scan(20);
+      if (p.get('Fase_Verde_A')) greenScans++;
+      else break;
+    }
+    const greenDuration = greenScans * 0.02;
+    return { greenDuration, ok: Math.abs(greenDuration - 15) < 0.12 };
+  }
+
+  function runPedAxisTimingTest(cwCode) {
+    const p = makePLC(source);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    let greenScans = 0, piscaScans = 0, blinkTransitions = 0, prevRed = null;
+    for (let i = 1; i <= 2300; i++) {
+      p.scan(20);
+      const st = evalCrosswalkState(p, cwCode);
+      if (st.green) greenScans++;
+      if (st.blinking) {
+        piscaScans++;
+        if (prevRed !== null && st.red !== prevRed) blinkTransitions++;
+        prevRed = st.red;
+      }
+    }
+    const gTime = greenScans * 0.02;
+    const pTime = piscaScans * 0.02;
+    const ok = Math.abs(gTime - 13) < 0.12 && Math.abs(pTime - 7) < 0.12 && blinkTransitions >= 10;
+    return { gTime, pTime, blinkTransitions, ok };
+  }
+
+  function runAlternatingAxisSafetyTest() {
+    const p = makePLC(source);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    let axisConflicts = 0, bothRedScans = 0;
+    let sawAOpenLOActive = false, sawBOpenNSActive = false;
+
+    for (let i = 1; i <= 2500; i++) {
+      p.scan(20);
+      const vA = !!p.get('Verde_A'), aA = !!p.get('Amarelo_A');
+      const vB = !!p.get('Verde_B'), aB = !!p.get('Amarelo_B');
+      if (p.get('Vermelho_A') && p.get('Vermelho_B')) bothRedScans++;
+
+      const nS = evalCrosswalkState(p, 'N');
+      const sS = evalCrosswalkState(p, 'S');
+      const eS = evalCrosswalkState(p, 'E');
+      const wS = evalCrosswalkState(p, 'W');
+
+      if ((nS.green || nS.blinking || sS.green || sS.blinking) && (vA || aA)) axisConflicts++;
+      if ((eS.green || eS.blinking || wS.green || wS.blinking) && (vB || aB)) axisConflicts++;
+      if (vA && (eS.green || eS.blinking) && !nS.green && !nS.blinking) sawAOpenLOActive = true;
+      if (vB && (nS.green || nS.blinking) && !eS.green && !eS.blinking) sawBOpenNSActive = true;
+    }
+    return {
+      axisConflicts,
+      bothRedScans,
+      sawAOpenLOActive,
+      sawBOpenNSActive,
+      ok: axisConflicts === 0 && bothRedScans === 0 && sawAOpenLOActive && sawBOpenNSActive
+    };
+  }
+
+  function runStopTest() {
+    const p = makePLC(source);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    for (let i = 0; i < 100; i++) p.scan(20);
+    p.set('Stop Button', true); p.scan(20);
+    p.forceSafeStopState();
+    return !!(p.get('Vermelho_A') && p.get('Vermelho_B') && p.get('Vermelho_Pedestre') && !p.get('Buzzer_Pedestre') && !PHASE_VARS.some(n => p.get(n)));
+  }
+
+  function runLdrTest() {
+    const p = makePLC(source);
+    p.set('LDR_Escuro', true); p.scan(20);
+    const on = !!p.get('Modo_Noturno');
+    p.set('LDR_Escuro', false); p.scan(20);
+    const off = !p.get('Modo_Noturno');
+    return on && off;
+  }
+
+  function runIrTest() {
+    const p = makePLC(source);
+    p.set('Start Button', true); p.scan(20); p.set('Start Button', false);
+    p.set('Sensor_IR_Pedestre', true); p.scan(20);
+    p.set('Sensor_IR_Pedestre', false); p.scan(20);
+    return !!p.get('Pedido_Pedestre');
+  }
+
+  function demoScenario(cfg) {
+    resetSim();
+    $('sensorA').checked = !!cfg.a; plc.set('Sensor_Via_A', !!cfg.a);
+    $('sensorB').checked = !!cfg.b; plc.set('Sensor_Via_B', !!cfg.b);
+    $('ldr').checked = !!cfg.ldr; plc.set('LDR_Escuro', !!cfg.ldr);
+    pulseVar('Start Button');
+    if (cfg.ped) {
+      activatePedestrianPriority('Demonstração botão pedestre');
+    }
+    if (cfg.ir) pulseVar('Sensor_IR_Pedestre');
+    logEvent('Demonstração: ' + cfg.name);
+    $('cockpit').scrollIntoView({ behavior: 'smooth' });
+    showToast(`Cenário iniciado: ${cfg.name}`);
+  }
+
+  function runTests() {
+    const tbody = $('tests');
+    tbody.replaceChildren();
+    let passed = 0, totalConflicts = 0;
+
+    function addRow(name, expected, measured, ok, demoCfg) {
+      if (ok) passed++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${name}</td><td class="num">${expected}</td><td class="num">${measured}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASSOU' : 'REVISAR'}</td><td></td>`;
+      if (demoCfg) {
+        const b = document.createElement('button');
+        b.textContent = 'Demonstrar';
+        b.onclick = () => demoScenario(demoCfg);
+        tr.lastChild.append(b);
+      } else {
+        tr.lastChild.innerHTML = '<span class="small">Automático</span>';
+      }
+      tbody.append(tr);
+    }
+
+    const c1 = runCycleTest(false, false);
+    if (c1.conflict) totalConflicts++;
+    addRow('1. Ciclo base alternado (A 20+3 · B 20+3)', '46 s', `${c1.time.toFixed(2)} s`, Math.abs(c1.time - 46) < 0.12 && !c1.conflict, { name: 'Ciclo base alternado (46 s)', a: false, b: false });
+
+    const pedShort = runPedestrianShortGreenTest();
+    addRow('2. Botão pedestre reduz verde dos carros (20 s → 15 s)', '15,00 s', `${pedShort.greenDuration.toFixed(2)} s`, pedShort.ok, { name: 'Redução de verde p/ 15 s (Botão Pedestre)', a: false, b: false, ped: true });
+
+    const c2 = runCycleTest(true, false);
+    if (c2.conflict) totalConflicts++;
+    addRow('3. Extensão adaptativa Via A até 30 s', '56 s', `${c2.time.toFixed(2)} s`, Math.abs(c2.time - 56) < 0.12 && !c2.conflict, { name: 'Extensão Via A (30 s)', a: true, b: false });
+
+    const c3 = runCycleTest(true, true);
+    if (c3.conflict) totalConflicts++;
+    addRow('4. Extensão adaptativa nas duas vias (30 s cada)', '66 s', `${c3.time.toFixed(2)} s`, Math.abs(c3.time - 66) < 0.12 && !c3.conflict, { name: 'Extensão nas duas vias (66 s)', a: true, b: true });
+
+    addRow('5. Sem vermelho simultâneo nas duas vias em operação', '0 varreduras', `${c1.bothRedScans} varreduras`, c1.bothRedScans === 0, { name: 'Alternância contínua sem vermelho duplo', a: false, b: false });
+
+    const pedLO = runPedAxisTimingTest('E');
+    addRow('6. Pedestres L/O na Via A (13 s Verde + 7 s Pisca)', '13,0s / 7,0s', `${pedLO.gTime.toFixed(1)}s / ${pedLO.pTime.toFixed(1)}s`, pedLO.ok, { name: 'Travessia L/O (Verde + Pisca rápido)', a: false, b: false });
+
+    const pedNS = runPedAxisTimingTest('N');
+    addRow('7. Pedestres N/S na Via B (13 s Verde + 7 s Pisca)', '13,0s / 7,0s', `${pedNS.gTime.toFixed(1)}s / ${pedNS.pTime.toFixed(1)}s`, pedNS.ok, { name: 'Travessia N/S (Verde + Pisca rápido)', a: false, b: false });
+
+    const axisTest = runAlternatingAxisSafetyTest();
+    addRow('8. Segurança por eixo (Via A→L/O · Via B→N/S)', '0 conflitos', `${axisTest.axisConflicts} conflitos`, axisTest.ok, null);
+
+    const irOk = runIrTest();
+    addRow('9. Sensor IR de pedestres (memorização de pedido)', 'Pedido ON', irOk ? 'Pedido ON' : 'Falha', irOk, { name: 'Pedido via Sensor IR', ir: true });
+
+    const stopOk = runStopTest();
+    addRow('10. Stop de emergência (estado seguro)', 'Repouso seguro', stopOk ? 'Vermelhos + Buz OFF' : 'Falha', stopOk, null);
+
+    addRow('11. Intertravamentos do CLP (sem verdes conflitantes)', '0 conflitos', `${totalConflicts} conflitos`, totalConflicts === 0, null);
+
+    const ldrOk = runLdrTest();
+    addRow('12. Modo Noturno (LDR_Escuro → Modo_Noturno)', 'Segue entrada', ldrOk ? 'ON/OFF fiel' : 'Falha', ldrOk, { name: 'Modo Noturno (LDR)', ldr: true });
+
+    $('testNote').textContent = `${passed}/12 verificações aprovadas (tolerância de 0,12 s).`;
+  }
+
+  $('runTests').onclick = () => { runTests(); showToast('Bateria de 12 testes executada novamente.'); };
+
+  /* =========================================================================
+     11. LOOP PRINCIPAL
+     ========================================================================= */
+  resizeCanvas();
+  resetSim();
+  runTests();
+
+  let lastUiRender = 0;
+  function loop(now) {
+    const delta = Math.min(100, now - lastFrame);
+    lastFrame = now;
+    if (!paused) {
+      accumulator += delta * Number($('speed').value);
+      while (accumulator >= 20) {
+        tick();
+        accumulator -= 20;
+      }
+    }
+    drawScene();
+    if (now - lastUiRender >= 90) {
+      renderUI();
+      lastUiRender = now;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
