@@ -1,0 +1,41 @@
+Tag,Tipo,Endereco,Origem,Convencao,Estado_Seguro,Descricao
+E0_OK,BOOL,I0.0,Painel Local (Cabeado),NF (1=Normal / 0=Acionado),0,Botao de emergencia saudavel
+G1_OK,BOOL,I0.1,Protecao Fisica (Cabeado),NF (1=Fechada / 0=Aberta),0,Chave de seguranca da protecao G1
+STOP_OK,BOOL,I0.2,Painel Local (Cabeado),NF (1=Normal / 0=Parar),0,Botao de parada de ciclo
+START,BOOL,I0.3,Painel Local (Cabeado),NA (Borda de subida),0,Comando de partida de ciclo
+B1,BOOL,I0.4,Campo (Sensor Estacao),NA (1=Peca presente),0,Sensor de deteccao de peca na estacao
+B2,BOOL,I0.5,Campo (Fim de Curso A1),NA (1=Recuado),0,Fim de curso cilindro A1 recuado
+B3,BOOL,I0.6,Campo (Fim de Curso A1),NA (1=Avancado),0,Fim de curso cilindro A1 avancado
+HMI_OK,BOOL,M0.0,Driver HMI (Rede Local),1=Comunicacao ativa,0,Estado de comunicacao da HMI
+MODE_AUTO,BOOL,M0.1,HMI (Rede Local),1=AUTO / 0=MANUAL,0,Seletor de modo de operacao
+RESET_CMD,BOOL,M0.2,HMI (Rede Local),NA (Borda de subida),0,Reconhecimento/reset de falhas
+MAN_M1,BOOL,M0.3,HMI (Rede Local),Hold-to-run,0,Comando manual da esteira M1
+MAN_Y1,BOOL,M0.4,HMI (Rede Local),Hold-to-run,0,Comando manual avanco cilindro Y1
+MAN_Y2,BOOL,M0.5,HMI (Rede Local),Hold-to-run,0,Comando manual retorno cilindro Y2
+M1,BOOL,Q0.0,Saida CLP (Atuador),1=Energizado / 0=Parado,0,Motor da esteira transportadora
+Y1,BOOL,Q0.1,Saida CLP (Solenoide),1=Avancar / 0=Centro fechado,0,Solenoide de avanco do cilindro A1
+Y2,BOOL,Q0.2,Saida CLP (Solenoide),1=Retornar / 0=Centro fechado,0,Solenoide de retorno do cilindro A1
+L_RUN,BOOL,Q0.3,Saida CLP (Sinalizacao),1=Ciclo ativo,0,Indicador luminoso de operacao (RUN)
+L_FAULT,BOOL,Q0.4,Saida CLP (Sinalizacao),1=Falha ativa,0,Indicador luminoso de falha (FAULT)
+L_SAFE,BOOL,Q0.5,Saida CLP (Sinalizacao),1=Seguranca OK,0,Indicador luminoso de circuito SAFE OK
+INIT,BOOL,M1.0,Interno CLP,1=Primeira varredura,1,Pulso de inicializacao (inibe START na 1a varredura)
+SAFE,BOOL,M1.1,Interno CLP,E0_OK AND G1_OK,0,Permissivo fisico de seguranca
+FAULT,BOOL,M1.2,Interno CLP,OR dos alarmes de falha,0,Estado de falha memorizado (Etapa X4)
+RUN,BOOL,M1.3,Interno CLP,Selo de ciclo automatico,0,Autorizacao de ciclo automatico
+START_PREV,BOOL,M1.4,Interno CLP,Memoria de varredura,0,Estado anterior de START para borda
+START_EDGE,BOOL,M1.5,Interno CLP,Pulso 1 varredura,0,Borda de subida valida de START
+RST_PREV,BOOL,M1.6,Interno CLP,Memoria de varredura,0,Estado anterior de RESET_CMD para borda
+RST_EDGE,BOOL,M1.7,Interno CLP,Pulso 1 varredura,0,Borda de subida valida de RESET_CMD
+MAN_ARM,BOOL,M2.0,Interno CLP,1=Liberado / 0=Requer soltar,0,Armamento manual apos STOP ou perda HMI
+STEP_0,BOOL,M2.1,Interno CLP (GRAFCET),1=Etapa X0 ativa,1,Etapa X0: Repouso (exclusiva com X4)
+STEP_1,BOOL,M2.2,Interno CLP (GRAFCET),1=Etapa X1 ativa,0,Etapa X1: Transporte pela esteira M1
+STEP_2,BOOL,M2.3,Interno CLP (GRAFCET),1=Etapa X2 ativa,0,Etapa X2: Avanco do cilindro A1 (Y1)
+STEP_3,BOOL,M2.4,Interno CLP (GRAFCET),1=Etapa X3 ativa,0,Etapa X3: Retorno do cilindro A1 (Y2)
+STEP_4,BOOL,M2.5,Interno CLP (GRAFCET),1=Etapa X4 ativa,0,Etapa X4: Falha ativa (espelho de FAULT)
+ALM_SAFE,BOOL,M3.0,Alarme CLP,Memorizado,0,Alarme de perda de SAFE (E0 ou G1)
+ALM_SENSOR,BOOL,M3.1,Alarme CLP,Memorizado,0,Alarme de incoerencia B2 AND B3
+ALM_A_TIMEOUT,BOOL,M3.2,Alarme CLP,Memorizado,0,Alarme de timeout no avanco (> 3 s sem B3)
+ALM_R_TIMEOUT,BOOL,M3.3,Alarme CLP,Memorizado,0,Alarme de timeout no retorno (> 3 s sem B2)
+ALM_COM,BOOL,M3.4,Aviso CLP,Nao gera FAULT,0,Aviso de perda de comunicacao com a HMI
+TON_AVANCO,TON,T0,Temporizador CLP,PT = 3000 ms,0,Monitoramento de tempo de avanco do cilindro A1
+TON_RETORNO,TON,T1,Temporizador CLP,PT = 3000 ms,0,Monitoramento de tempo de retorno do cilindro A1
