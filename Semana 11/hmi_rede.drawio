@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net" version="24.7.17">
+  <diagram id="tp11-hmi" name="HMI">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" page="1" pageWidth="1169" pageHeight="827" background="#0f172a">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+        <mxCell id="h_title" value="TP11 — HMI: Comando, Estado e Permissivos" style="text;html=1;fontSize=16;fontStyle=1;fontColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="40" y="20" width="600" height="30" as="geometry" /></mxCell>
+        <mxCell id="h_cmd" value="Comandos: MODE_AUTO, RESET_CMD, MAN_M1, MAN_Y1, MAN_Y2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#38bdf8;fontColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="60" y="100" width="380" height="140" as="geometry" /></mxCell>
+        <mxCell id="h_est" value="Estados: X0-X4, SAFE, FAULT, ALM_SAFE, ALM_SENSOR, TIMEOUT, ALM_COM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#f59e0b;fontColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="480" y="100" width="420" height="140" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tp11-rede" name="Rede">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" page="1" pageWidth="1169" pageHeight="827" background="#0f172a">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+        <mxCell id="r_title" value="TP11 — Rede: Zonas, Firewall TCP/502 e Tópicos MQTT" style="text;html=1;fontSize=16;fontStyle=1;fontColor=#f8fafc;" vertex="1" parent="1"><mxGeometry x="40" y="20" width="600" height="30" as="geometry" /></mxCell>
+        <mxCell id="r_clp" value="CLP Célula 11 (Modbus TCP :502)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0c233c;strokeColor=#38bdf8;fontColor=#f8fafc;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="120" width="240" height="90" as="geometry" /></mxCell>
+        <mxCell id="r_gw" value="Gateway DMZ (Cliente TCP/502 → MQTT)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#292524;strokeColor=#f59e0b;fontColor=#fef3c7;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="380" y="120" width="260" height="90" as="geometry" /></mxCell>
+        <mxCell id="r_mqtt" value="Broker MQTT (fabrica/celula11/*)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e1b4b;strokeColor=#818cf8;fontColor=#e0e7ff;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="720" y="120" width="260" height="90" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
