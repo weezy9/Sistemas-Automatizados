@@ -1,0 +1,7 @@
+ID_Requisito,Titulo,Descricao,Rungs_Associados,Casos_Teste,Situacao
+R01,Seguranca Fisica (SAFE),E0_OK e G1_OK em serie (NF) bloqueiam todas as saidas e memorizam ALM_SAFE/FAULT,"Rungs 1, 4, 15-17","T01a-T01e, T06a-T06d",Aprovado
+R02,Ciclo Automatico Continuo,Partida por borda de START com B2=1; sequencia X1(M1)->X2(Y1)->X3(Y2)->X1 continua enquanto RUN=1,"Rungs 2, 6, 8-12","T02a-T02f, T07a-T07d",Aprovado
+R03,Parada de Ciclo e Troca de Modo,STOP_OK=0 ou troca AUTO/MANUAL derrubam RUN e zeram etapas sem gerar FAULT,"Rungs 6, 9-11","T03a-T03e, T11a-T11d",Aprovado
+R04,Diagnostico de Falhas e Timeouts,Timeout de 3 s em avanco (T0) e retorno (T1) e incoerencia B2*B3 memorizam FAULT (X4),"Rungs 4, 5, 13, 14","T04a-T04f, T10a-T10d",Aprovado
+R05,Reset Controlado por Borda,Reset por borda limpa falhas apenas sem causa ativa; reset mantido nao arma e nunca parte o ciclo,"Rungs 3, 4, 6","T05a-T05e, T13a-T13c, T14a-T14c",Aprovado
+R06,Modo Manual e Comunicacao HMI/MQTT,"Manual respeita SAFE, STOP, fins de curso, intertravamento Y1/Y2 e MAN_ARM; perda HMI gera ALM_COM; MQTT unidirecional","Rungs 7, 15-18","T08a-T08f, T09a-T09e, T12a-T12d",Aprovado
