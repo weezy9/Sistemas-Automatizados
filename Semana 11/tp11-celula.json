@@ -1,0 +1,111 @@
+{
+  "project": "TP11 - Celula de Separacao e Transferencia",
+  "version": "v1.0.0",
+  "simulator_url": "https://app.plcsimulator.online/urkflBCLkYo2YMsZPOFK",
+  "scan_time_ms": 66,
+  "tags_count": 40,
+  "timers": [
+    {
+      "name": "TON_AVANCO",
+      "address": "T0",
+      "preset_ms": 3000
+    },
+    {
+      "name": "TON_RETORNO",
+      "address": "T1",
+      "preset_ms": 3000
+    }
+  ],
+  "rungs": [
+    {
+      "rung": 1,
+      "name": "Permissivo SAFE",
+      "logic": "SAFE := E0_OK AND G1_OK"
+    },
+    {
+      "rung": 2,
+      "name": "Borda START",
+      "logic": "START_EDGE := START AND NOT START_PREV AND NOT INIT AND NOT RST_EDGE; START_PREV := START"
+    },
+    {
+      "rung": 3,
+      "name": "Borda RESET",
+      "logic": "RST_EDGE := RESET_CMD AND NOT RST_PREV; RST_PREV := RESET_CMD"
+    },
+    {
+      "rung": 4,
+      "name": "Alarmes Memorizados e FAULT",
+      "logic": "ALM_SAFE, ALM_SENSOR (B2 AND B3), ALM_A_TIMEOUT, ALM_R_TIMEOUT; FAULT := OR(alarmes)"
+    },
+    {
+      "rung": 5,
+      "name": "Aviso Comunicacao HMI",
+      "logic": "ALM_COM := NOT HMI_OK (nao ativa FAULT)"
+    },
+    {
+      "rung": 6,
+      "name": "Autorizacao RUN",
+      "logic": "RUN := SAFE AND NOT FAULT AND STOP_OK AND MODE_AUTO AND ((START_EDGE AND B2) OR RUN)"
+    },
+    {
+      "rung": 7,
+      "name": "Armamento Manual (MAN_ARM)",
+      "logic": "Bloqueia comando manual mantido apos STOP ou perda HMI"
+    },
+    {
+      "rung": 8,
+      "name": "Etapa X0 (Repouso)",
+      "logic": "STEP_0 := NOT FAULT AND NOT STEP_1 AND NOT STEP_2 AND NOT STEP_3"
+    },
+    {
+      "rung": 9,
+      "name": "Etapa X1 (Transporte M1)",
+      "logic": "SET por (STEP_0 AND RUN) ou (STEP_3 AND B2); RESET por (STEP_1 AND B1) ou NOT RUN"
+    },
+    {
+      "rung": 10,
+      "name": "Etapa X2 (Avanco Y1)",
+      "logic": "SET por (STEP_1 AND B1); RESET por (STEP_2 AND B3) ou NOT RUN"
+    },
+    {
+      "rung": 11,
+      "name": "Etapa X3 (Retorno Y2)",
+      "logic": "SET por (STEP_2 AND B3); RESET por (STEP_3 AND B2) ou NOT RUN"
+    },
+    {
+      "rung": 12,
+      "name": "Etapa X4 (Falha)",
+      "logic": "STEP_4 := FAULT"
+    },
+    {
+      "rung": 13,
+      "name": "Timeout Avanco",
+      "logic": "TON_AVANCO(IN := Y1 AND NOT B3, PT := 3000ms)"
+    },
+    {
+      "rung": 14,
+      "name": "Timeout Retorno",
+      "logic": "TON_RETORNO(IN := Y2 AND NOT B2, PT := 3000ms)"
+    },
+    {
+      "rung": 15,
+      "name": "Saida Esteira M1",
+      "logic": "M1 := SAFE AND NOT FAULT AND STOP_OK AND (STEP_1 OR (NOT MODE_AUTO AND HMI_OK AND MAN_ARM AND MAN_M1 AND B2))"
+    },
+    {
+      "rung": 16,
+      "name": "Saida Avanco Y1",
+      "logic": "Y1 := SAFE AND NOT FAULT AND STOP_OK AND NOT Y2 AND NOT B3 AND (STEP_2 OR (NOT MODE_AUTO AND HMI_OK AND MAN_ARM AND MAN_Y1))"
+    },
+    {
+      "rung": 17,
+      "name": "Saida Retorno Y2",
+      "logic": "Y2 := SAFE AND NOT FAULT AND STOP_OK AND NOT Y1 AND NOT B2 AND (STEP_3 OR (NOT MODE_AUTO AND HMI_OK AND MAN_ARM AND MAN_Y2))"
+    },
+    {
+      "rung": 18,
+      "name": "Sinalizacoes e INIT",
+      "logic": "L_RUN := RUN; L_FAULT := FAULT; L_SAFE := SAFE; INIT := 0"
+    }
+  ]
+}
