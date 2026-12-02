@@ -61,10 +61,10 @@ Ambiente web autocontido que executa em tempo real a malha completa de *95 redes
 ---
 
 ## Integrantes da Equipe
-* Alissa Novais Wenceslau Ferreira - 823115360
-* Carlos Eduardo Basílio Vieira dos Santos - 823148800
-* Carol Ornelas de Almeida - 823115679
-* Jessica Thais Quenallata Cuela - 82423659
-* Mayara Borges de Carvalho - 823113068
-* Felipe Menegazzi Garofalo- 824152542
-* Támer Issa Ubaid - 823119535
+* Alissa Novais Wenceslau Ferreira - RA: 823115360
+* Carlos Eduardo Basílio Vieira dos Santos - RA: 823148800
+* Carol Ornelas de Almeida - RA: 823115679
+* Jessica Thais Quenallata Cuela - RA: 82423659
+* Mayara Borges de Carvalho - RA: 823113068
+* Felipe Menegazzi Garofalo- RA: 824152542
+* Támer Issa Ubaid - RA: 823119535
